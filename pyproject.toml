@@ -1,0 +1,12 @@
+[project]
+name = "vct-oracle"
+version = "0.1.0"
+description = "ML bots that bet fake coins on pro Valorant matches"
+requires-python = ">=3.11"
+dependencies = ["pandas", "numpy", "scikit-learn", "lightgbm"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

@@ -1,0 +1,8 @@
+data/
+.env
+.venv/
+__pycache__/
+*.zip
+.pytest_cache/
+.env.*
+!.env.example
