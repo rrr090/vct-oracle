@@ -21,6 +21,7 @@ from pathlib import Path
 
 DB = Path(__file__).parent / "data" / "matches.db"
 GRID = "https://api-op.grid.gg/"
+ROUTES = [urllib.request.build_opener(), urllib.request.build_opener(urllib.request.ProxyHandler({}))]  # system proxy, direct
 VALORANT = "6"
 PAUSE = {"pandascore": 1.0, "grid": 1.5}  # seconds between requests
 
@@ -47,7 +48,7 @@ def request(source, url, headers, body=None):
         try:
             req = urllib.request.Request(url, json.dumps(body).encode() if body else None,
                                          {"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"} | headers)
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with ROUTES[0].open(req, timeout=60) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504):
@@ -55,6 +56,7 @@ def request(source, url, headers, body=None):
             wait = e.headers.get("Retry-After") or ""
             time.sleep(int(wait) if wait.isdigit() else 10 * 2**attempt)
         except (OSError, http.client.HTTPException, ValueError):  # dropped, cut short or garbled reply
+            ROUTES.reverse()  # the proxy may be off, so try the other route
             time.sleep(5 * 2**attempt)
     raise RuntimeError(f"{source} kept failing, try again later")
 
