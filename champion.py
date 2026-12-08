@@ -75,4 +75,4 @@ if __name__ == "__main__":
     ap.add_argument("year", type=int)
     ap.add_argument("--settings", default=str(bots.SETTINGS))
     a = ap.parse_args()
-    report(*replay(history.load(), a.year, json.load(open(a.settings))))
+    report(*replay(history.without_grid(history.load()), a.year, json.load(open(a.settings))))

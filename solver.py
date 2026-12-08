@@ -18,8 +18,7 @@ def parts(m):
     out = []
     for s, sign in (("a", 1.0), ("b", -1.0)):
         out.append(("team " + m[s], sign))
-        if m["pa"] and m["pb"]:
-            out += [("player " + p, sign * PLAYER) for p in m["p" + s]]
+        out += [("player " + p, sign * PLAYER) for p in m["p" + s] or []]
     return out
 
 

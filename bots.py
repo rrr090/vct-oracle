@@ -160,7 +160,7 @@ if __name__ == "__main__":
     ap.add_argument("--year", type=int, default=2025)
     ap.add_argument("--kaggle-only", action="store_true", help="leave out Challengers and qualifiers")
     a = ap.parse_args()
-    S = data.load() if a.kaggle_only else history.load()
+    S = data.load() if a.kaggle_only else history.without_grid(history.load())
     if a.tune:
         tune(S, a.tune)
     report(S, a.year)

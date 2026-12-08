@@ -14,7 +14,7 @@ C = net.SETUP | {"epochs": 1}
 
 @pytest.fixture(scope="module")
 def series():
-    return [m for m in history.load() if m["year"] >= 2024 and net.usable(m)][250:550]
+    return [m for m in history.without_grid(history.load()) if m["year"] >= 2024 and net.usable(m)][250:550]
 
 
 @pytest.fixture(scope="module")

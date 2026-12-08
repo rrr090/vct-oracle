@@ -14,7 +14,9 @@ The **Champion** is the average of three models (as log-odds):
   the rating bots and learns only corrections.
 - **Solver** (`solver.py`): solves for all team and player strengths at once, recent matches counting more.
 
-Qualifiers and Challengers use a rating bot, Open, averaged with the Solver.
+Qualifiers and Challengers use a rating bot, Open, averaged with the Solver. They also use GRID lineups and round
+scores: on 2,002 such matches of 2026, log loss went from 0.624 to 0.617 (95% range of the gain 0.002 to 0.012).
+GRID did not help the top-league models, so they leave it out.
 
 **[web/guide.html](web/guide.html) explains everything in simple English.** Download it and open it in a browser.
 
@@ -75,5 +77,5 @@ plays on after being knocked out.
 - [x] Web page where you bet against the bots
 - [x] Neural network and Champion
 - [x] Live predictions for the VCT 2027 qualifiers
-- [ ] Add all GRID lineups (downloading)
+- [x] Add all GRID lineups
 - [ ] Live predictions for VCT 2027 Kickoff

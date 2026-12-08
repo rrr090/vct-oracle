@@ -131,25 +131,45 @@ def grid_stats(p):
     return have and [float(have.get(k, "nan")) if have.get(k) is not None else float("nan") for k in data.STATS]
 
 
+def learn_names(series, grid):
+    """GRID's name for a team -> PandaScore's: if two teams keep playing the same known opponent at the same time, they are one team."""
+    by_team, pairs = defaultdict(list), Counter()
+    for s in series:
+        for side, other in (("a", "b"), ("b", "a")):
+            by_team[key(s[side + "_name"])].append((s["date"], key(s[other + "_name"])))
+    for g in grid:
+        teams = [key(t["name"]) for t in g["teams"]]
+        for known, name in (teams, teams[::-1]):
+            rivals = {r for d, r in by_team[known] if abs(d - when(g["startedAt"])) < timedelta(hours=1)}
+            if len(rivals) == 1:
+                pairs[name, rivals.pop()] += 1
+    total = Counter()
+    for (name, _), n in pairs.items():
+        total[name] += n
+    return {name: real for (name, real), n in pairs.items() if name != real and n >= 3 and n > 0.7 * total[name]}
+
+
 def add_grid(series, db):
     """Round scores and lineups for matches Kaggle doesn't have."""
+    grid = [json.loads(text) for (text,) in db.execute("select json from grid_state where finished = 1")]
+    grid = [g for g in grid if len(g["teams"]) == 2 and g.get("startedAt")]  # forfeits were never started
+    real = learn_names(series, grid)
     pool = defaultdict(list)
     for s in series:
         if not s["pa"] and s["a_won"] is not None:
             pool[frozenset((key(s["a_name"]), key(s["b_name"])))].append(s)
     found = 0
-    for (text,) in db.execute("select json from grid_state where finished = 1"):
-        g = json.loads(text)
-        if len(g["teams"]) != 2 or not g.get("startedAt"):  # forfeits were never started
-            continue
-        near = [s for s in pool[frozenset(key(t["name"]) for t in g["teams"])]
-                if abs(s["date"] - when(g["startedAt"])) < timedelta(hours=12)]
+    for g in grid:
+        one, two = [{key(t["name"]), real.get(key(t["name"]), key(t["name"]))} for t in g["teams"]]
+        near = [s for x in one for y in two for s in pool[frozenset((x, y))] if abs(s["date"] - when(g["startedAt"])) < timedelta(hours=12)]
+        near = [s for s in near if not s["pa"]]
         if not near:
             continue
         s = min(near, key=lambda s: abs(s["date"] - when(g["startedAt"])))
+        ours = {key(s["a_name"]), key(s["b_name"])}
         games, five = [], None
         for x in sorted(g["games"], key=lambda x: x["sequenceNumber"]):
-            by = {key(t["name"]): t for t in x["teams"]}
+            by = {k if k in ours else real.get(k, k): t for t in x["teams"] for k in [key(t["name"])]}
             a, b = by.get(key(s["a_name"])), by.get(key(s["b_name"]))
             if not a or not b:
                 continue
@@ -166,11 +186,17 @@ def add_grid(series, db):
                 games.append(game)
         wins = sum(x["a"] > x["b"] for x in games), sum(x["a"] < x["b"] for x in games)
         if len(games) == len(s["games"]) and (wins[0] > wins[1]) == bool(s["a_won"]):
-            s["games"] = games
+            s["without_grid"], s["games"] = s["games"], games
         if five:
+            s.setdefault("without_grid", s["games"])
             s["pa"], s["pb"] = five
             found += 1
     return found
+
+
+def without_grid(series):
+    """For the top-league models, which do no better with GRID."""
+    return [m | {"games": m["without_grid"], "pa": None, "pb": None} if "without_grid" in m else m for m in series]
 
 
 def load(upcoming=False, verbose=False):

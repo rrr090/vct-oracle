@@ -69,6 +69,7 @@ def lineups(done, db):
 def forecast(done, upcoming, db):
     """Win chance of team A for each match: {match id: {bot: chance}}."""
     settings, out = json.loads(bots.SETTINGS.read_text()), {}
+    five, _ = lineups(done, db)
     top, low = [m for m in upcoming if m["top"]], [m for m in upcoming if not m["top"]]
     if low:
         opener, solved = RoundElo(**settings["Open"]), solver.Solver(done, solver.SETUP | {"spread": 1.7})
@@ -76,10 +77,11 @@ def forecast(done, upcoming, db):
             opener.learn(m)
         solved.solve(done[-1]["date"].timestamp() / 86400 + 1)
         for m in low:
+            m = m | {"pa": five.get(m["a"]), "pb": five.get(m["b"])}
             two = {"Open": opener.predict(m), "Solver": solved.predict(m)}
             out[m["id"]] = two | {"Champion": float(champion.mix(*two.values()))}
     if top:
-        five, _ = lineups(done, db)
+        done = history.without_grid(done)
         full = lambda t: five.get(t, [])[:] + [f"?{t}-{i}" for i in range(5 - len(five.get(t, [])))]  # unknown players count as newcomers
         top = [m | {"pa": full(m["a"]), "pb": full(m["b"])} for m in top]
         series = done + top
@@ -142,6 +144,11 @@ if __name__ == "__main__":
     db = collect.open_db()
     if not offline:
         collect.results(db)
+        try:
+            collect.grid_list(db)
+            collect.details(db, 100)
+        except Exception as e:  # nice to have: predict without it
+            print(f"GRID skipped: {e}")
     done, upcoming = history.load(upcoming=True)
     now = datetime.now(timezone.utc)
     if not offline:

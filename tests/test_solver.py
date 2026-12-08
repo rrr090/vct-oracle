@@ -38,3 +38,10 @@ def test_unknown_teams_are_even(series):
     s = solver.Solver(series)
     s.solve(series[-1]["date"].timestamp() / 86400)
     assert s.predict({"a": "nobody", "b": "no one", "pa": None, "pb": None, "wins_needed": 2}) == 0.5
+
+
+def test_players_count_even_if_only_one_lineup_is_known(series):
+    s = solver.Solver(series)
+    s.solve(series[-1]["date"].timestamp() / 86400)
+    m = next(m for m in reversed(series) if m["pa"] and m["pb"]) | {"pb": None}
+    assert s.predict(m) != s.predict(m | {"pa": None})

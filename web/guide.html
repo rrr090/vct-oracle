@@ -83,11 +83,6 @@ details { margin:4px 0 16px; } summary { cursor:pointer; color:var(--a); }
 <li>After the match, run <code>update.bat</code> again to see your coins.</li>
 </ol>
 <p>Your bets live in the browser you placed them in. Clearing that browser's data deletes them.</p>
-<h3>Once, when the GRID download is done</h3>
-<p>Open a terminal in the folder and run these one by one:</p>
-<pre><code>uv run --env-file .env collect.py details   # finish the download (safe to stop and rerun)
-uv run python bots.py --tune 150            # retune the rating bots (about 3 min)
-uv run python net.py train                  # retrain the network (about 6 min)</code></pre>
 <h3>Before the 2027 Kickoff (reported to start January 14)</h3>
 <ol>
 <li>In early January, run <code>uv run python net.py train</code> again, so it has seen the newest matches.</li>
@@ -124,8 +119,9 @@ uv run python net.py train                  # retrain the network (about 6 min)<
 <tr><th>Source</th><th>What we get</th><th>What's missing</th></tr>
 <tr><td>Kaggle (made from VLR.gg)</td><td>12,725 matches with players, kills, damage, agents, round scores</td><td>Dates. After 2022, only the top leagues</td></tr>
 <tr><td>PandaScore</td><td>About 18,500 results with exact dates, the schedule, today's rosters</td><td>Round scores and player stats</td></tr>
-<tr><td>GRID</td><td>Round scores and lineups for up to 7,199 matches, many from Challengers</td><td>Combat score and damage. Still downloading</td></tr>
+<tr><td>GRID</td><td>Round scores and lineups for up to 7,199 matches, many from Challengers</td><td>Combat score and damage</td></tr>
 </table></div>
+<p>GRID's lineups make the bot better at qualifiers and Challengers, but not at the top leagues, so the top-league models leave GRID out.</p>
 <p><code>history.py</code> joins them. The hard part is names: one source says "Mega Minors" where another says "NRG", and players are spelled "cryocells" or "cryo". It matches by team names, winner, event and date. Every top-league match from 2024 to 2026 was found.</p>
 <div class="key"><p><strong>Lesson:</strong> this boring step helped more than the fancy models. With real dates and extra matches, the Average bot's 2026 score went from 0.653 to 0.645.</p></div>
 
@@ -174,7 +170,7 @@ rating_B = rating_B - k * surprise</code></pre>
 <tr><td><b>Strong</b></td><td>LightGBM: many small decision trees that correct the Average bot.</td></tr>
 <tr><td><b>Solver</b></td><td>Solves for everyone's strength at once (below).</td></tr>
 <tr><td><b>Network</b></td><td>The neural network (next chapter).</td></tr>
-<tr><td><b>Champion</b></td><td>The average of Strong, Network and Solver. For qualifiers: Open and Solver.</td></tr>
+<tr><td><b>Champion</b></td><td>The average of Strong, Network and Solver. For qualifiers: Open and Solver, using each team's latest five players.</td></tr>
 </table></div>
 <h3>The Solver</h3>
 <p>Elo reads history once, from start to finish, and never goes back. Suppose you beat a team everyone thought was weak, and a month later it wins Masters. Your win was better than it looked, but Elo won't fix it.</p>
@@ -284,8 +280,16 @@ opt.step()            # nudge</code></pre>
 <tr><td>70 to 80%</td><td class="n">91</td><td class="n">74%</td><td class="n">74%</td></tr>
 <tr><td>over 80%</td><td class="n">18</td><td class="n">83%</td><td class="n">83%</td></tr>
 </table></div>
+<h3>Qualifiers and smaller leagues</h3>
+<p>These had their own exam: 2,002 matches from 2026.</p>
+<div class="scroll"><table>
+<tr><th>Version</th><th class="n">Log loss</th><th class="n">Picked right</th></tr>
+<tr><td><b>With GRID lineups</b> (the one you use)</td><td class="n">0.617</td><td class="n">65.2%</td></tr>
+<tr><td>Without</td><td class="n">0.624</td><td class="n">64.3%</td></tr>
+</table></div>
+<p>This gain is very unlikely to be luck. When the bot said 80% or more (287 matches), it was right 84% of the time.</p>
 <h3>Why not 80% right?</h3>
-<p>Pro teams are close to each other, and one round can decide a map. Very different methods all end up at almost the same score, which suggests we're near the limit of <em>this data</em>. Going further probably needs information we don't have, like practice results, illness, or who's arguing with their coach.</p>
+<p>Pro teams are close to each other, and one round can decide a map. When two top-league teams met again within 30 days, the same team won only 52% of the time (207 rematches since 2023). Very different methods all end up at almost the same score, which suggests we're near the limit of <em>this data</em>. Going further probably needs information we don't have, like practice results, illness, or who's arguing with their coach.</p>
 
 <h2 id="failed">10. What didn't work</h2>
 <p>Knowing this saves you time.</p>
@@ -294,6 +298,8 @@ opt.step()            # nudge</code></pre>
 <tr><td>Lower a team's rating when it changes players</td><td>Worse in both 2024 and 2025</td></tr>
 <tr><td>Give LightGBM 30 extra inputs: form, map strength, rest days</td><td>Worse: too many inputs for too few matches</td></tr>
 <tr><td>60 checks for patterns in the Champion's mistakes: meta fit, agent pool, streaks, overtime, regions</td><td>None stood out. Luck alone should give about 3 false alarms</td></tr>
+<tr><td>Be less sure about teams with few matches</td><td>No better for qualifiers on 2025</td></tr>
+<tr><td>GRID lineups for the top-league models</td><td>Slightly worse on 2025</td></tr>
 <tr><td>Fill in Challengers lineups from tournament rosters</td><td>Slightly worse</td></tr>
 <tr><td>Extra strength for regions or seasons in the Solver</td><td>Worse</td></tr>
 <tr><td>Whole-History Rating, a method from Go and chess</td><td>As good as the Solver, but slower</td></tr>

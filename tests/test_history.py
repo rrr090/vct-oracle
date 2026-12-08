@@ -50,3 +50,21 @@ def test_team_names():
     assert history.key("Mega Minors") == history.key("NRG")
     assert history.key("G2 Esports") != history.key("G2 Gozen")
     assert history.key("The Club") == "theclub"
+
+
+def test_learns_grid_names():
+    """GRID's 'NAVI' plays every opponent that PandaScore's 'Natus Vincere' plays."""
+    day = history.when("2025-03-01T10:00:00Z")
+    series, grid = [], []
+    for i, rival in enumerate(["FNATIC", "BBL", "Karmine Corp"]):
+        start = day + history.timedelta(days=i)
+        series.append({"date": start, "a_name": "Natus Vincere", "b_name": rival})
+        grid.append({"startedAt": start.isoformat(), "teams": [{"name": rival}, {"name": "NAVI"}]})
+    assert history.learn_names(series, grid) == {"navi": "natusvincere"}
+    assert history.learn_names(series[:2], grid[:2]) == {}  # twice could be luck
+
+
+def test_grid_can_be_left_out(series):
+    plain = history.without_grid(series)
+    assert sum(bool(m["pa"]) for m in series) > sum(bool(m["pa"]) for m in plain)
+    assert all(x is y for x, y in zip(series, plain) if x["main"])  # top leagues are not touched

@@ -96,4 +96,4 @@ def compare(d, tries=60):
 if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     settings = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else json.loads(bots.SETTINGS.read_text())
-    compare(Data(history.load(), settings))
+    compare(Data(history.without_grid(history.load()), settings))

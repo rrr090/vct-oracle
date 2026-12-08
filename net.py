@@ -311,7 +311,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
     start = json.loads(Path(a.settings).read_text())
-    job = Job(history.load(), start=start)
+    job = Job(history.without_grid(history.load()), start=start)
     if a.what == "test":
         test(job, SETUP, a.seeds, start)
     else:

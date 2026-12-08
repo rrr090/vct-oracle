@@ -15,7 +15,7 @@ pytestmark = pytest.mark.skipif(not DB.exists(), reason="needs data/matches.db")
 
 @pytest.fixture(scope="module")
 def setup():
-    return [m for m in history.load() if m["year"] >= 2024 and m["pa"] and m["pb"]][:400], json.loads(bots.SETTINGS.read_text())
+    return [m for m in history.without_grid(history.load()) if m["year"] >= 2024 and m["pa"] and m["pb"]][:400], json.loads(bots.SETTINGS.read_text())
 
 
 def test_inputs_ignore_the_result(setup):
