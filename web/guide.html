@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VCT Oracle Guide</title>
+<style>
+:root { color-scheme: light; --page:#f9f9f9; --card:#fff; --ink:#191919; --ink2:#5c5c5c; --grid:#e3e3e3; --axis:#c2c2c2; --a:#1b64be; --b:#f47230; --soft:#eaf2fc; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page:#0b0b0b; --card:#191919; --ink:#ececec; --ink2:#a5a5a5; --grid:#303030; --axis:#4a4a4a; --a:#6aabf1; --b:#e76624; --soft:#14243a; } }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body { margin:0; background:var(--page); color:var(--ink); font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif; }
+.wrap { max-width:1080px; margin:0 auto; padding:32px 16px 96px; display:grid; grid-template-columns:210px minmax(0,1fr); gap:48px; }
+nav { position:sticky; top:24px; align-self:start; font-size:14px; line-height:1.4; max-height:calc(100vh - 48px); overflow:auto; }
+nav a { display:block; padding:5px 0; color:var(--ink2); text-decoration:none; } nav a:hover { color:var(--a); }
+main { max-width:720px; min-width:0; }
+h1 { font-size:36px; line-height:1.15; margin:0 0 8px; } h2 { font-size:26px; line-height:1.25; margin:72px 0 12px; } h3 { font-size:19px; margin:36px 0 8px; }
+p, ul, ol { margin:0 0 16px; } li { margin-bottom:6px; } a { color:var(--a); } .lead { font-size:19px; color:var(--ink2); }
+code { font:14px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace; background:var(--soft); padding:2px 5px; border-radius:4px; overflow-wrap:anywhere; }
+pre { background:var(--card); border:1px solid var(--grid); border-radius:8px; padding:14px 16px; overflow-x:auto; margin:0 0 16px; } pre code { background:none; padding:0; overflow-wrap:normal; }
+.card { background:var(--card); border:1px solid var(--grid); border-radius:10px; padding:18px 20px; margin:0 0 20px; }
+.key { background:var(--soft); border-radius:10px; padding:16px 20px; margin:0 0 20px; } .key p:last-child, .card p:last-child { margin:0; }
+.scroll { overflow-x:auto; margin:0 0 20px; } table { border-collapse:collapse; width:100%; font-size:15px; }
+th { text-align:left; font-weight:400; color:var(--ink2); } th,td { padding:8px 14px 8px 0; border-bottom:1px solid var(--grid); vertical-align:top; } td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+label { display:block; font-size:15px; margin-top:10px; } input[type=range] { width:100%; accent-color:var(--a); }
+button { font:inherit; font-size:15px; color:var(--ink); background:var(--card); border:1px solid var(--axis); border-radius:8px; padding:6px 14px; cursor:pointer; margin:8px 8px 0 0; } button:hover { border-color:var(--ink2); }
+:focus-visible { outline:2px solid var(--a); outline-offset:2px; }
+.big { font-size:28px; font-weight:600; line-height:1.3; } .small { font-size:14px; color:var(--ink2); }
+.fig { overflow-x:auto; margin:0 0 20px; } svg { display:block; width:100%; min-width:600px; height:auto; } svg text { fill:var(--ink); font:14px system-ui,"Segoe UI",sans-serif; } svg .s { fill:var(--ink2); font-size:12px; } svg rect { fill:var(--card); stroke:var(--axis); } svg rect.hi { fill:var(--soft); stroke:var(--a); } svg path { fill:none; stroke:var(--ink2); stroke-width:1.5; } svg marker path { fill:var(--ink2); stroke:none; }
+details { margin:4px 0 16px; } summary { cursor:pointer; color:var(--a); }
+@media (max-width:820px) { .wrap { grid-template-columns:minmax(0,1fr); gap:24px; } nav { position:static; max-height:none; columns:2; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Contents">
+<a href="#what">1. What you have</a>
+<a href="#use">2. How to use it</a>
+<a href="#read">3. Reading a prediction</a>
+<a href="#data">4. The data</a>
+<a href="#future">5. The golden rule</a>
+<a href="#elo">6. Elo, the simple bot</a>
+<a href="#bots">7. All the bots</a>
+<a href="#net">8. The neural network</a>
+<a href="#good">9. How good is it?</a>
+<a href="#failed">10. What didn't work</a>
+<a href="#try">11. Experiments for you</a>
+<a href="#fix">12. When it breaks</a>
+<a href="#files">13. Files</a>
+<a href="#words">14. Dictionary</a>
+</nav>
+<main>
+<h1>VCT Oracle: the full guide</h1>
+<p class="lead">How your Valorant prediction model works, how to run it, and how to experiment with it. You need a little Python. You don't need to know machine learning.</p>
+<p>In a hurry? Read <a href="#use">How to use it</a>. Here for the AI? Start with <a href="#elo">Elo</a>, then <a href="#net">the neural network</a>.</p>
+
+<h2 id="what">1. What you have</h2>
+<p>A program that says how likely each team is to win a pro Valorant match. It learns from about 25,000 past matches, predicts upcoming ones before they start, and keeps score. You can bet fake coins against it.</p>
+<div class="fig"><svg viewBox="0 0 720 250" role="img" aria-label="Three data sources are merged into one history. Three models learn from it. Their average is the Champion, which feeds the web page.">
+<defs><marker id="m" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+<rect x="1" y="20" width="142" height="54" rx="8"/><text x="72" y="43" text-anchor="middle">Kaggle</text><text class="s" x="72" y="61" text-anchor="middle">player stats</text>
+<rect x="1" y="98" width="142" height="54" rx="8"/><text x="72" y="121" text-anchor="middle">PandaScore</text><text class="s" x="72" y="139" text-anchor="middle">dates and rosters</text>
+<rect x="1" y="176" width="142" height="54" rx="8"/><text x="72" y="199" text-anchor="middle">GRID</text><text class="s" x="72" y="217" text-anchor="middle">Challengers lineups</text>
+<rect x="194" y="98" width="106" height="54" rx="8"/><text x="247" y="121" text-anchor="middle">One history</text><text class="s" x="247" y="139" text-anchor="middle">history.py</text>
+<path d="M143 47C172 47 164 118 192 118" marker-end="url(#m)"/><path d="M143 125H192" marker-end="url(#m)"/><path d="M143 203C172 203 164 132 192 132" marker-end="url(#m)"/>
+<rect x="352" y="20" width="124" height="54" rx="8"/><text x="414" y="43" text-anchor="middle">Strong</text><text class="s" x="414" y="61" text-anchor="middle">LightGBM, strong.py</text>
+<rect x="352" y="98" width="124" height="54" rx="8"/><text x="414" y="121" text-anchor="middle">Network</text><text class="s" x="414" y="139" text-anchor="middle">neural net, net.py</text>
+<rect x="352" y="176" width="124" height="54" rx="8"/><text x="414" y="199" text-anchor="middle">Solver</text><text class="s" x="414" y="217" text-anchor="middle">solver.py</text>
+<path d="M300 118C330 118 324 47 350 47" marker-end="url(#m)"/><path d="M300 125H350" marker-end="url(#m)"/><path d="M300 132C330 132 324 203 350 203" marker-end="url(#m)"/>
+<rect class="hi" x="530" y="98" width="86" height="54" rx="8"/><text x="573" y="121" text-anchor="middle">Champion</text><text class="s" x="573" y="139" text-anchor="middle">average</text>
+<path d="M476 47C506 47 502 118 528 118" marker-end="url(#m)"/><path d="M476 125H528" marker-end="url(#m)"/><path d="M476 203C506 203 502 132 528 132" marker-end="url(#m)"/>
+<rect x="652" y="98" width="67" height="54" rx="8"/><text x="685" y="130" text-anchor="middle">Page</text><path d="M616 125H650" marker-end="url(#m)"/>
+</svg></div>
+
+<h2 id="use">2. How to use it</h2>
+<h3>Every day</h3>
+<p>Open the <code>valorant-predictor</code> folder and double-click <strong><code>update.bat</code></strong>. It downloads new results, predicts upcoming matches, rebuilds the page and opens it. This takes one to three minutes.</p>
+<p>Do this at least once a day while matches are on. A prediction only counts if it was made <em>before</em> the match, so a day you skip is lost.</p>
+<h3>Placing a bet</h3>
+<ol>
+<li>On the page, drag the handle under a match. More blue means you believe more in the team on the left.</li>
+<li>It saves by itself. You can change it until the match starts.</li>
+<li>After the match, run <code>update.bat</code> again to see your coins.</li>
+</ol>
+<p>Your bets live in the browser you placed them in. Clearing that browser's data deletes them.</p>
+<h3>Once, when the GRID download is done</h3>
+<p>Open a terminal in the folder and run these one by one:</p>
+<pre><code>uv run --env-file .env collect.py details   # finish the download (safe to stop and rerun)
+uv run python bots.py --tune 150            # retune the rating bots (about 3 min)
+uv run python net.py train                  # retrain the network (about 6 min)</code></pre>
+<h3>Before the 2027 Kickoff (reported to start January 14)</h3>
+<ol>
+<li>In early January, run <code>uv run python net.py train</code> again, so it has seen the newest matches.</li>
+<li>Run <code>update.bat</code> and check the power ranking. If a team says "roster not complete", its prediction is weaker.</li>
+<li>Run <code>update.bat</code> every day. Kickoff matches appear once PandaScore lists them.</li>
+</ol>
+
+<h2 id="read">3. Reading a prediction</h2>
+<p>"NRG 70%" does <strong>not</strong> mean "NRG will win". It means: if we could play this match 10 times, NRG would win about 7. So a good model <em>should</em> be wrong 3 times out of 10 when it says 70%.</p>
+<h3>Why we don't only count right and wrong</h3>
+<p>Two bots both pick NRG, and NRG wins. One said 51%, the other 90%. Counting treats them the same, but the second bot told you far more. <strong>Log loss</strong> measures that. Lower is better:</p>
+<pre><code>log loss = -ln(chance you gave to the team that won)</code></pre>
+<div class="card">
+<label for="ll">You gave the left team this chance: <b id="llp">70%</b></label><input id="ll" type="range" min="1" max="99" value="70">
+<p>If they win, your log loss is <b id="llw"></b>. If they lose, it's <b id="lll"></b>.</p>
+<p class="small">Saying 50% always costs 0.693. Try 99%: you gain little when right and lose a lot when wrong. Overconfidence is punished hard.</p>
+</div>
+<div class="scroll"><table>
+<tr><th>Average log loss</th><th>What it means in this project</th></tr>
+<tr><td>0.693</td><td>Coin flip: knows nothing</td></tr>
+<tr><td>about 0.665</td><td>Plain Elo on 2026</td></tr>
+<tr><td>about 0.644</td><td>Our best bots on 2026</td></tr>
+<tr><td>0</td><td>Knows the future: impossible</td></tr>
+</table></div>
+<h3>From one map to a whole match</h3>
+<p>The rating models think in maps. A best of 3 or 5 gives the better team more chances to show it, so the favourite's chance goes up.</p>
+<div class="card">
+<label for="bo">Chance to win one map: <b id="bop">60%</b></label><input id="bo" type="range" min="50" max="90" value="60">
+<p>Best of 3: <b id="bo3"></b>. Best of 5: <b id="bo5"></b>.</p>
+</div>
+
+<h2 id="data">4. The data</h2>
+<div class="scroll"><table>
+<tr><th>Source</th><th>What we get</th><th>What's missing</th></tr>
+<tr><td>Kaggle (made from VLR.gg)</td><td>12,725 matches with players, kills, damage, agents, round scores</td><td>Dates. After 2022, only the top leagues</td></tr>
+<tr><td>PandaScore</td><td>About 18,500 results with exact dates, the schedule, today's rosters</td><td>Round scores and player stats</td></tr>
+<tr><td>GRID</td><td>Round scores and lineups for up to 7,199 matches, many from Challengers</td><td>Combat score and damage. Still downloading</td></tr>
+</table></div>
+<p><code>history.py</code> joins them. The hard part is names: one source says "Mega Minors" where another says "NRG", and players are spelled "cryocells" or "cryo". It matches by team names, winner, event and date. Every top-league match from 2024 to 2026 was found.</p>
+<div class="key"><p><strong>Lesson:</strong> this boring step helped more than the fancy models. With real dates and extra matches, the Average bot's 2026 score went from 0.653 to 0.645.</p></div>
+
+<h2 id="future">5. The golden rule: never see the future</h2>
+<p>The easiest way to fool yourself is to let the model see answers early. This is called <strong>leakage</strong>. We protect against it in two ways.</p>
+<p><strong>Inside a match.</strong> Always predict first, learn after. The tests change a match's result and check that its prediction doesn't move.</p>
+<p><strong>Between years.</strong> Each group of matches has one job:</p>
+<div class="scroll"><table>
+<tr><th>Years</th><th>Job</th><th>Like at school</th></tr>
+<tr><td>Everything earlier</td><td>Training: the model learns from these</td><td>The textbook</td></tr>
+<tr><td>2023 to 2025</td><td>Choosing: which idea and settings are best?</td><td>Practice tests</td></tr>
+<tr><td>2026</td><td>Testing: looked at once, at the very end</td><td>The final exam</td></tr>
+<tr><td>2027 Kickoff</td><td>The real test: nobody knows these answers</td><td>Real life</td></tr>
+</table></div>
+<p>Why is choosing separate? If you try 100 ideas, the best will look good partly by luck. You need fresh matches to find out.</p>
+<p class="small">To be fully honest: an early version of the project was already tested on 2026, so it wasn't perfectly untouched. Kickoff will be.</p>
+
+<h2 id="elo">6. Elo, the simple bot</h2>
+<p>Everything else builds on Elo, so it's worth understanding well. It comes from chess. Every team has one number, its rating.</p>
+<ol>
+<li><strong>Predict:</strong> subtract the two ratings and squeeze the gap into a chance between 0 and 1 (the <em>sigmoid</em> function).</li>
+<li><strong>Compare:</strong> surprise = result (1 or 0) − predicted chance.</li>
+<li><strong>Update:</strong> move both ratings by <code>k × surprise</code>. The winner gains exactly what the loser loses.</li>
+</ol>
+<pre><code>chance   = sigmoid(rating_A - rating_B)
+surprise = result - chance
+rating_A = rating_A + k * surprise
+rating_B = rating_B - k * surprise</code></pre>
+<div class="card">
+<p class="big" id="ea"></p>
+<label for="ek">k, how fast ratings move: <b id="ekv">0.30</b></label><input id="ek" type="range" min="2" max="100" value="30">
+<button id="wa">A wins</button><button id="wb">B wins</button><button id="er">Start again</button>
+<p class="small" id="em" style="margin-top:12px">Press "A wins" a few times, then "B wins". The upset moves the ratings much more.</p>
+</div>
+<p><strong>The big idea:</strong> learning means being surprised. An expected result changes little; an upset changes a lot. Neural networks learn the same way.</p>
+<p>And <code>k</code> is a choice. Too small, and the bot is slow to notice a team got better. Too big, and it panics after one match. Choosing it by testing is called <strong>tuning</strong>.</p>
+
+<h2 id="bots">7. All the bots</h2>
+<div class="scroll"><table>
+<tr><th>Bot</th><th>Idea</th></tr>
+<tr><td><b>Elo</b></td><td>One rating per team. Only looks at who won.</td></tr>
+<tr><td><b>Rounds</b></td><td>Elo that also sees the score. 13-2 says more than 13-11.</td></tr>
+<tr><td><b>Players</b></td><td>A rating per <em>player</em>. A team is the average of its five. When aspas moves to FUT, the rating goes along.</td></tr>
+<tr><td><b>Average</b></td><td>The average of Rounds and Players. Simple and hard to beat.</td></tr>
+<tr><td><b>Open</b></td><td>Rounds, tuned for Challengers and qualifiers.</td></tr>
+<tr><td><b>Strong</b></td><td>LightGBM: many small decision trees that correct the Average bot.</td></tr>
+<tr><td><b>Solver</b></td><td>Solves for everyone's strength at once (below).</td></tr>
+<tr><td><b>Network</b></td><td>The neural network (next chapter).</td></tr>
+<tr><td><b>Champion</b></td><td>The average of Strong, Network and Solver. For qualifiers: Open and Solver.</td></tr>
+</table></div>
+<h3>The Solver</h3>
+<p>Elo reads history once, from start to finish, and never goes back. Suppose you beat a team everyone thought was weak, and a month later it wins Masters. Your win was better than it looked, but Elo won't fix it.</p>
+<p>The Solver asks a different question each match day: <em>which strengths, for all teams and players together, best explain every result so far?</em> Then it solves that like a giant equation. Two extra rules:</p>
+<ul>
+<li><strong>Recent matches count more.</strong> A match's weight halves every 280 days.</li>
+<li><strong>Stay near average unless proven.</strong> Someone with two lucky wins shouldn't be ranked first. This pull is called <em>regularisation</em>.</li>
+</ul>
+<h3>Why averaging works</h3>
+<p>If two friends guess the number of sweets in a jar, one too high and one too low, their average beats both. It only works if they make <em>different</em> mistakes. Strong and Network agree almost perfectly (correlation 0.98), while the Solver is more different (about 0.9). That's why adding it helps.</p>
+
+<h2 id="net">8. The neural network</h2>
+<p class="lead">The code is in <code>net.py</code>. Open it next to this chapter.</p>
+<h3>The idea: a memory for every player</h3>
+<p>In Elo, a team is one number. Here, a player is <strong>8 numbers</strong> and a team is <strong>4</strong>. The first number is a rating like Elo's. The others start with no meaning, and training can use them for anything that helps predict. For every match, three things happen:</p>
+<div class="fig"><svg viewBox="0 0 720 150" role="img" aria-label="A loop: recall memories, predict the match, see the result, update the memories, repeat for the next match.">
+<rect x="1" y="30" width="150" height="56" rx="8"/><text x="76" y="54" text-anchor="middle">1. Recall</text><text class="s" x="76" y="73" text-anchor="middle">fetch the memories</text>
+<rect class="hi" x="190" y="30" width="150" height="56" rx="8"/><text x="265" y="54" text-anchor="middle">2. Predict</text><text class="s" x="265" y="73" text-anchor="middle">who wins?</text>
+<rect x="379" y="30" width="150" height="56" rx="8"/><text x="454" y="54" text-anchor="middle">Match is played</text><text class="s" x="454" y="73" text-anchor="middle">score, kills, damage</text>
+<rect class="hi" x="568" y="30" width="150" height="56" rx="8"/><text x="643" y="54" text-anchor="middle">3. Learn</text><text class="s" x="643" y="73" text-anchor="middle">update the memories</text>
+<path d="M151 58H188" marker-end="url(#m)"/><path d="M340 58H377" marker-end="url(#m)"/><path d="M529 58H566" marker-end="url(#m)"/><path d="M643 86V122H76V88" marker-end="url(#m)"/><text class="s" x="360" y="142" text-anchor="middle">next match</text>
+</svg></div>
+<h3>Step 1. Recall</h3>
+<p>Fetch the memories of both teams and all ten players. Two details:</p>
+<ul>
+<li><strong>Memories fade.</strong> The longer since someone last played, the closer they drift to "unknown".</li>
+<li><strong>Newcomers copy teammates.</strong> If a new player joins four stars, they're probably good too.</li>
+</ul>
+<h3>Step 2. Predict</h3>
+<p>Here's the code, slightly shortened:</p>
+<pre><code>by_players = people.mean(2) @ self.worth     # average the five players' memories
+by_team    = teams @ self.team_worth
+power      = (by_players + by_team) / 2 + self.fix_strength(side)
+lead       = power[:, 0] - power[:, 1]       # team A minus team B</code></pre>
+<p><code>@</code> multiplies each memory number by how much it matters, and adds them up. The first line is basically the Players bot and the second the Rounds bot. The new part is <code>fix_strength</code>, a <strong>small neural network</strong> that looks at the memories and says "add a bit" or "take a bit off".</p>
+<p>Because we always subtract team B from team A, swapping the teams flips the answer exactly: 70% becomes 30%. The model can't prefer one side, however it's trained.</p>
+<details><summary>What is a "small neural network" here?</summary>
+<p style="margin-top:8px">Two layers. Layer one takes the inputs, makes 16 different weighted sums, and bends each with a curve called GELU. Without the bend, stacking layers would be no better than one. Layer two makes a weighted sum of those 16. All the weights are learned.</p>
+<pre><code>nn.Sequential(nn.Dropout(0.3), nn.Linear(inputs, 16), nn.GELU(),
+              nn.Dropout(0.3), nn.Linear(16, outputs))</code></pre>
+<p><strong>Dropout</strong> randomly switches off 30% of the inputs during training, so the network can't depend too much on any single one.</p>
+</details>
+<h3>Step 3. Learn from the match</h3>
+<pre><code>new_people = people + self.step * surprise * speed   # the Elo step
+           + self.star * better_than_teammates       # credit for a high combat score
+           + fair(self.fix_player(x))                # the neural network's correction</code></pre>
+<p>The first two lines are ratings. In the third, <code>fix_player</code> sees the player's stats, the score and the surprise, and adjusts all 8 numbers. <code>fair</code> makes sure one player's gain is another's loss, and that no change is big. You'll see why below.</p>
+<h3>How training works</h3>
+<p>The network has <strong>2,263 adjustable numbers</strong>, called parameters. That's tiny: models like ChatGPT have billions. Training finds good values:</p>
+<ol>
+<li>Go through history from 2021, predicting every match.</li>
+<li>Measure how wrong the predictions were. That's the <strong>loss</strong>.</li>
+<li>For each parameter, work out: "if I nudge this up, does the loss go up or down?" PyTorch does this for all of them at once. It's called <strong>backpropagation</strong>.</li>
+<li>Nudge each one a little in the good direction. That's <strong>gradient descent</strong>.</li>
+<li>Repeat. One trip through history is an <strong>epoch</strong>, and we do 6.</li>
+</ol>
+<p>In code, the heart of it is four lines. You'll find something like them in almost every PyTorch project:</p>
+<pre><code>opt.zero_grad()       # forget the previous nudges
+loss.backward()       # backpropagation: which way to nudge each parameter?
+clip_grad_norm_(...)  # don't take a crazy big step
+opt.step()            # nudge</code></pre>
+<h3>Four questions instead of one</h3>
+<p>"Who won?" gives one answer per match, which is little to learn from. So the network must also guess <strong>how many maps</strong> and <strong>how many rounds</strong> each team wins, and <strong>every player's stats</strong>. This is called <em>multi-task learning</em>.</p>
+<h3>Old matches count less</h3>
+<p>You asked whether 2022 should count less because the meta was so different. Yes. Matches before 2023 get 2% weight, and every match's weight halves each half-year. In testing, the faster old matches faded, the better it scored. They aren't thrown away completely, because they're most of our data.</p>
+<h3>Five networks, not one</h3>
+<p>Training has randomness in it, so two networks come out slightly different. We train five and average them, which cancels some of the luck.</p>
+<h3>It took three tries</h3>
+<p>This is the most useful part if you want to build your own. The score to beat was the Average bot's: <b>0.610</b> on 2023 and <b>0.642</b> on 2024.</p>
+<div class="scroll"><table>
+<tr><th>Version</th><th class="n">2023</th><th class="n">2024</th><th style="padding-left:14px">What happened</th></tr>
+<tr><td>1. Learns everything from zero</td><td class="n">0.630</td><td class="n">0.655</td><td style="padding-left:14px">Had to rediscover Elo from too little data, then <b>overfitted</b>: it memorised the past instead of learning from it. These are its best moments. By the end of training it was at 0.643 and 0.692.</td></tr>
+<tr><td>2. Starts as a rating system</td><td class="n">0.607</td><td class="n">0.679</td><td style="padding-left:14px">A better start, but it seemed to <b>drift</b>: each match added a little to the memories, so over the years veterans could float upward. Also, one input was always 0 in training and then suddenly 1 in the test.</td></tr>
+<tr><td>3. Starts as the Average bot, with fair updates</td><td class="n">0.604</td><td class="n">0.641</td><td style="padding-left:14px">Training finally helped in both years.</td></tr>
+</table></div>
+<div class="key"><p><strong>Lesson:</strong> with little data, don't ask a network to learn everything. Start from something that works, and let it learn only the corrections. They begin at exactly zero, so the network has to <em>earn</em> its influence.</p></div>
+
+<h2 id="good">9. How good is it?</h2>
+<p>First the practice tests, 2023 to 2025 (1,257 top-league matches):</p>
+<div class="scroll"><table>
+<tr><th>Bot</th><th class="n">Log loss</th><th class="n">Picked right</th></tr>
+<tr><td><b>Champion</b></td><td class="n">0.622</td><td class="n">64.1%</td></tr>
+<tr><td>Strong</td><td class="n">0.625</td><td class="n">64.4%</td></tr>
+<tr><td>Network</td><td class="n">0.626</td><td class="n">64.3%</td></tr>
+<tr><td>Solver</td><td class="n">0.626</td><td class="n">63.1%</td></tr>
+<tr><td>Average</td><td class="n">0.629</td><td class="n">64.1%</td></tr>
+</table></div>
+<p>Then the final exam, all 622 top-league matches of 2026:</p>
+<div class="scroll"><table>
+<tr><th>Bot</th><th class="n">Log loss</th><th class="n">Picked right</th></tr>
+<tr><td><b>Champion</b></td><td class="n">0.644</td><td class="n">63.5%</td></tr>
+<tr><td>Strong</td><td class="n">0.644</td><td class="n">62.2%</td></tr>
+<tr><td>Average</td><td class="n">0.645</td><td class="n">62.9%</td></tr>
+<tr><td>Solver</td><td class="n">0.646</td><td class="n">63.2%</td></tr>
+<tr><td>Network</td><td class="n">0.651</td><td class="n">61.7%</td></tr>
+<tr><td>Elo</td><td class="n">0.665</td><td class="n">62.2%</td></tr>
+<tr><td>Coin flip</td><td class="n">0.693</td><td class="n">50%</td></tr>
+</table></div>
+<p><strong>The Champion came first, but its lead over the simple Average bot is so small it could be luck.</strong> The clear lead from practice mostly disappeared, and the network alone scored worse than the simple Average bot. That's common in machine learning, and exactly why you keep a final exam.</p>
+<p>The best news is that <strong>its percentages can be trusted</strong>:</p>
+<div class="scroll"><table>
+<tr><th>When the Champion said</th><th class="n">Matches</th><th class="n">On average it said</th><th class="n">It was right</th></tr>
+<tr><td>50 to 55%</td><td class="n">145</td><td class="n">52%</td><td class="n">54%</td></tr>
+<tr><td>55 to 60%</td><td class="n">138</td><td class="n">57%</td><td class="n">61%</td></tr>
+<tr><td>60 to 65%</td><td class="n">129</td><td class="n">62%</td><td class="n">61%</td></tr>
+<tr><td>65 to 70%</td><td class="n">101</td><td class="n">67%</td><td class="n">71%</td></tr>
+<tr><td>70 to 80%</td><td class="n">91</td><td class="n">74%</td><td class="n">74%</td></tr>
+<tr><td>over 80%</td><td class="n">18</td><td class="n">83%</td><td class="n">83%</td></tr>
+</table></div>
+<h3>Why not 80% right?</h3>
+<p>Pro teams are close to each other, and one round can decide a map. Very different methods all end up at almost the same score, which suggests we're near the limit of <em>this data</em>. Going further probably needs information we don't have, like practice results, illness, or who's arguing with their coach.</p>
+
+<h2 id="failed">10. What didn't work</h2>
+<p>Knowing this saves you time.</p>
+<div class="scroll"><table>
+<tr><th>Idea</th><th>Result</th></tr>
+<tr><td>Lower a team's rating when it changes players</td><td>Worse in both 2024 and 2025</td></tr>
+<tr><td>Give LightGBM 30 extra inputs: form, map strength, rest days</td><td>Worse: too many inputs for too few matches</td></tr>
+<tr><td>60 checks for patterns in the Champion's mistakes: meta fit, agent pool, streaks, overtime, regions</td><td>None stood out. Luck alone should give about 3 false alarms</td></tr>
+<tr><td>Fill in Challengers lineups from tournament rosters</td><td>Slightly worse</td></tr>
+<tr><td>Extra strength for regions or seasons in the Solver</td><td>Worse</td></tr>
+<tr><td>Whole-History Rating, a method from Go and chess</td><td>As good as the Solver, but slower</td></tr>
+<tr><td>Training on the graphics card</td><td>Nearly 3 times slower: our steps are too small to fill it</td></tr>
+</table></div>
+
+<h2 id="try">11. Experiments for you</h2>
+<p>The best way to learn is to break things. This tests the models on one year, in about two minutes:</p>
+<pre><code>uv run python champion.py 2025</code></pre>
+<p>Run it once unchanged and write down the numbers. Change <em>one</em> thing, run again, compare. To undo your changes to a file:</p>
+<pre><code>git checkout solver.py</code></pre>
+<div class="key"><p><strong>Rules of a fair test.</strong> Change one thing at a time. A difference under about 0.003 is probably luck. Check that your idea also helps on 2023 and 2024. And don't tune on 2026: that was the exam.</p></div>
+<h3>Easy: change a number</h3>
+<ol>
+<li><strong>Make the Solver forgetful.</strong> In <code>solver.py</code>, change <code>"half": 280</code> to <code>60</code>.
+<details><summary>What should happen?</summary>The Solver gets worse. With a short memory, it has too few matches to judge anyone.</details></li>
+<li><strong>Let the network overfit.</strong> In <code>net.py</code>, change <code>"epochs": 6</code> to <code>30</code> and <code>"lr": 3e-4</code> to <code>3e-3</code>. This one takes longer.
+<details><summary>What should happen?</summary>The Network should get clearly worse on 2025, although it fits the matches it trained on better. That's overfitting.</details></li>
+<li><strong>Treat 2022 like today.</strong> In <code>net.py</code>, set <code>"old": 1</code> and <code>"half": 100</code>. This is the question you asked.
+<details><summary>What should happen?</summary>Probably a bit worse. In our tests, full weight for old matches cost about 0.006 on 2024.</details></li>
+</ol>
+<h3>Medium: add an input</h3>
+<p>In <code>features.py</code>, the function <code>side()</code> describes one team. Add a line before <code>return f</code>, for example the number of very experienced players:</p>
+<pre><code>f["veterans"] = sum(x.n &gt; 300 for x in ps)</code></pre>
+<p>Then in <code>strong.py</code>, add <code>"veterans"</code> to the <code>BLEND</code> list so LightGBM sees it. Only use things known <em>before</em> the match! Check with:</p>
+<pre><code>uv run pytest tests/test_features.py</code></pre>
+<h3>Hard: your own model</h3>
+<ul>
+<li><strong>Map vetoes.</strong> <code>draft_phase.csv</code> has the map picks and bans, and nothing uses it yet. Can you guess which maps will be played?</li>
+<li><strong>Agents.</strong> The network doesn't see who played what. Could it learn that a duelist's 25 kills mean less than a controller's?</li>
+<li><strong>Attention.</strong> The network mostly averages the five players. Replace that with an attention layer, the idea behind ChatGPT. Remember to start it at zero.</li>
+</ul>
+
+<h2 id="fix">12. When it breaks</h2>
+<div class="scroll"><table>
+<tr><th>What you see</th><th>What to do</th></tr>
+<tr><td><code>uv</code> is not recognized</td><td>Install uv from docs.astral.sh/uv and open a new terminal</td></tr>
+<tr><td>pandascore answered 401 or 403</td><td>The key in <code>.env</code> is wrong or expired. Get a new one on pandascore.co</td></tr>
+<tr><td>kept failing, try again later</td><td>No internet, or the site is busy. Wait and rerun: nothing is lost</td></tr>
+<tr><td>database is locked</td><td>Another copy is running. Close it or wait</td></tr>
+<tr><td>0 new predictions saved</td><td>Not an error: nothing changed since last time</td></tr>
+<tr><td>A match is missing from the page</td><td>Both teams must be known, and it must be a VCT match that isn't Game Changers</td></tr>
+<tr><td>Error about size mismatch</td><td>You changed the network's size. Retrain: <code>uv run python net.py train</code></td></tr>
+<tr><td>You broke the code</td><td><code>git status</code> shows what you changed, <code>git checkout filename</code> undoes it</td></tr>
+</table></div>
+<p><strong>Never share the <code>.env</code> file.</strong> It holds your private keys. Git already ignores it.</p>
+
+<h2 id="files">13. Files</h2>
+<div class="scroll"><table>
+<tr><th>File</th><th>What it does</th></tr>
+<tr><td><code>update.bat</code></td><td>Double-click to update everything</td></tr>
+<tr><td><code>collect.py</code></td><td>Downloads from PandaScore and GRID into <code>data/matches.db</code></td></tr>
+<tr><td><code>data.py</code></td><td>Reads the Kaggle files</td></tr>
+<tr><td><code>history.py</code></td><td>Joins all sources into one list, in date order</td></tr>
+<tr><td><code>ratings.py</code></td><td>Elo, Rounds and Players. <b>Start reading here</b></td></tr>
+<tr><td><code>bots.py</code></td><td>Tunes those bots and runs the coin market</td></tr>
+<tr><td><code>features.py</code>, <code>strong.py</code></td><td>Inputs for LightGBM, and LightGBM itself</td></tr>
+<tr><td><code>solver.py</code></td><td>The Solver</td></tr>
+<tr><td><code>net.py</code></td><td>The neural network</td></tr>
+<tr><td><code>champion.py</code></td><td>Mixes the three and tests them on a year</td></tr>
+<tr><td><code>predict.py</code></td><td>Predicts upcoming matches</td></tr>
+<tr><td><code>predictions.csv</code></td><td>Every prediction, with the time it was made. Never edit it: it's your proof</td></tr>
+<tr><td><code>page.py</code>, <code>web/</code></td><td>Builds the web page</td></tr>
+<tr><td><code>tests/</code></td><td>Checks, mostly against seeing the future. Run: <code>uv run pytest</code></td></tr>
+</table></div>
+
+<h2 id="words">14. Dictionary</h2>
+<div class="scroll"><table>
+<tr><td><b>Backpropagation</b></td><td>Working out which way to nudge every parameter to make the loss smaller</td></tr>
+<tr><td><b>Calibrated</b></td><td>When it says 70%, it's right about 70% of the time</td></tr>
+<tr><td><b>Epoch</b></td><td>One full trip through the training matches</td></tr>
+<tr><td><b>Feature</b></td><td>An input number given to a model</td></tr>
+<tr><td><b>Gradient descent</b></td><td>Learning by many small nudges that make the loss smaller</td></tr>
+<tr><td><b>Leakage</b></td><td>The model accidentally sees the answer. Results look great and are fake</td></tr>
+<tr><td><b>Learning rate (lr)</b></td><td>How big each nudge is</td></tr>
+<tr><td><b>Log loss</b></td><td>How wrong the percentages were. Lower is better</td></tr>
+<tr><td><b>Overfitting</b></td><td>Memorising the past instead of learning from it</td></tr>
+<tr><td><b>Parameter</b></td><td>A number inside the model that training changes</td></tr>
+<tr><td><b>Regularisation</b></td><td>Anything that keeps a model simple, to prevent overfitting</td></tr>
+<tr><td><b>Sigmoid</b></td><td>A curve that turns any number into a chance between 0 and 1</td></tr>
+<tr><td><b>Tuning</b></td><td>Choosing settings by testing many</td></tr>
+</table></div>
+<p style="margin-top:40px"><a href="index.html">Go to the prediction page</a></p>
+</main>
+</div>
+<script>
+const $ = id => document.getElementById(id), pct = x => Math.round(x * 100) + "%";
+const ll = () => { const p = $("ll").value / 100; $("llp").textContent = pct(p); $("llw").textContent = (-Math.log(p)).toFixed(3); $("lll").textContent = (-Math.log(1 - p)).toFixed(3); };
+$("ll").oninput = ll; ll();
+const bo = () => { const p = $("bo").value / 100; $("bop").textContent = pct(p); $("bo3").textContent = pct(p * p * (3 - 2 * p)); $("bo5").textContent = pct(p ** 3 * (10 - 15 * p + 6 * p * p)); };
+$("bo").oninput = bo; bo();
+let a = 0, b = 0;
+const chance = () => 1 / (1 + Math.exp(b - a)), f = x => (x < 0 ? "−" : "") + Math.abs(x).toFixed(2), k = () => $("ek").value / 100;
+const elo = () => { $("ekv").textContent = k().toFixed(2); $("ea").textContent = `A ${f(a)}, B ${f(b)}: A wins ${pct(chance())}`; };
+const play = won => { const p = chance(), s = won - p; a += k() * s; b -= k() * s; $("em").textContent = `${won ? "A" : "B"} won. Surprise ${f(s)}, so A's rating moved by ${f(k() * s)} and B's by ${f(-k() * s)}.`; elo(); };
+$("wa").onclick = () => play(1); $("wb").onclick = () => play(0); $("er").onclick = () => { a = b = 0; $("em").textContent = "Both teams are equal again."; elo(); }; $("ek").oninput = elo; elo();
+</script>
+</body>
+</html>

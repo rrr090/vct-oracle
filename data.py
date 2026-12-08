@@ -8,6 +8,12 @@ import pandas as pd
 ROOT = Path(__file__).parent / "data"
 KEY = ["Tournament", "Stage", "Match Type", "Match Name"]
 YEARS = range(2021, 2027)
+STATS = {"rating": "Rating", "acs": "Average Combat Score", "kills": "Kills", "deaths": "Deaths", "assists": "Assists",
+         "kast": "Kill, Assist, Trade, Survive %", "adr": "Average Damage Per Round", "hs": "Headshot %",
+         "fk": "First Kills", "fd": "First Deaths"}
+
+
+ACS = list(STATS).index("acs")
 
 
 def stage_rank(stage):
@@ -46,16 +52,18 @@ def load_year(year):
         if max(row[6], row[7]) >= 13 and row[6] != row[7]:
             maps.setdefault(row[:4], []).append((row[4], row[5], int(row[6]), int(row[7])))
 
-    cols = KEY + ["Map", "Player", "Team", "Average Combat Score", "Side"]
+    cols = KEY + ["Map", "Player", "Team", "Agents", "Side"] + list(STATS.values())
     o = pd.read_csv(r / "matches/overview.csv", usecols=cols, low_memory=False)
     o = o[(o.Side == "both") & (o.Map != "All Maps")]
-    o["acs"] = pd.to_numeric(o["Average Combat Score"], errors="coerce")
-    lineups, acs = {}, {}
-    for row in o[KEY + ["Map", "Team", "Player", "acs"]].itertuples(index=False):
+    for short, col in STATS.items():
+        o[short] = pd.to_numeric(o[col].astype(str).str.rstrip("%"), errors="coerce").astype("float32")
+    lineups, stats, agents = {}, {}, {}
+    for row in o[KEY + ["Map", "Team", "Player", "Agents"] + list(STATS)].itertuples(index=False):
         k = row[:4]
         team = lineups.setdefault((k, row[5]), {})
         team.setdefault(row[4], []).append(row[6])
-        acs[(k, row[4], row[6])] = row[7]
+        stats[(k, row[4], row[6])] = list(row[8:])
+        agents[(k, row[4], row[6])] = row[7] if isinstance(row[7], str) else None
 
     out = []
     for row in s[KEY + ["Team A", "Team B", "Team A Score", "Team B Score", "Match ID"]].itertuples(index=False):
@@ -71,9 +79,12 @@ def load_year(year):
         for m, first, x, y in maps[k]:
             if first != a:
                 x, y = y, x
-            games.append({"map": m, "a": x, "b": y,
-                          "acs_a": [acs.get((k, m, p)) for p in pa],
-                          "acs_b": [acs.get((k, m, p)) for p in pb]})
+            g = {"map": m, "a": x, "b": y}
+            for side, five in (("a", pa), ("b", pb)):
+                g["stats_" + side] = [stats.get((k, m, p)) for p in five]  # in the order of STATS, None if not on this map
+                g["acs_" + side] = [s[ACS] if s else None for s in g["stats_" + side]]
+                g["agents_" + side] = [agents.get((k, m, p)) for p in five]
+            games.append(g)
         out.append({"year": year, "tournament": k[0], "stage": k[1], "type": str(k[2]), "a": a, "b": b,
                     "a_won": int(sa > sb), "wins_needed": int(max(sa, sb)) if max(sa, sb) <= 3 else 1, "id": int(mid),
                     "pa": pa, "pb": pb, "games": games})

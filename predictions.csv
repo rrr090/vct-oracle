@@ -1,0 +1,30 @@
+made,match,starts,tournament,round,team_a,team_b,bot,p_a
+2026-12-08T08:32:39+00:00,1856028,2026-12-08T09:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Upper Bracket Quarterfinal 4: JL vs SPE,Jade Lions,Sharper Esport,Open,0.466
+2026-12-08T08:32:39+00:00,1856029,2026-12-08T10:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Upper Bracket Semifinal 1: XE vs OAS,Xipto Esports,Oasis Gaming,Open,0.492
+2026-12-08T08:32:39+00:00,1856032,2026-12-09T08:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Lower Bracket Round 1 Match 1: TSBE vs GODX,Team Secret x BOOM Esports,GODX,Open,0.280
+2026-12-08T08:32:39+00:00,1846381,2026-12-11T04:00:00+00:00,VCT Pacific Kickoff: Japan - Qualifier 2027,Upper Bracket Final: MRG vs QTD,Murash,QT DIG∞,Open,0.494
+2026-12-08T08:32:39+00:00,1859184,2026-12-16T20:00:00+00:00,VCT Americas Kickoff - LATAM Final 2027,Grand final: 9z vs Leones,9z Team,Leones,Open,0.452
+2026-12-08T09:08:52+00:00,1856029,2026-12-08T11:15:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Upper Bracket Semifinal 1: XE vs OAS,Xipto Esports,Oasis Gaming,Open,0.491
+2026-12-08T09:08:52+00:00,1856032,2026-12-09T08:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Lower Bracket Round 1 Match 1: TSBE vs GODX,Team Secret x BOOM Esports,GODX,Open,0.281
+2026-12-08T09:08:52+00:00,1846381,2026-12-11T04:00:00+00:00,VCT Pacific Kickoff: Japan - Qualifier 2027,Upper Bracket Final: MRG vs QTD,Murash,QT DIG∞,Open,0.511
+2026-12-08T09:08:52+00:00,1859184,2026-12-16T20:00:00+00:00,VCT Americas Kickoff - LATAM Final 2027,Grand final: 9z vs Leones,9z Team,Leones,Open,0.451
+2026-12-08T10:31:49+00:00,1856029,2026-12-08T11:15:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Upper Bracket Semifinal 1: XE vs OAS,Xipto Esports,Oasis Gaming,Open,0.484
+2026-12-08T10:31:49+00:00,1856029,2026-12-08T11:15:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Upper Bracket Semifinal 1: XE vs OAS,Xipto Esports,Oasis Gaming,Solver,0.411
+2026-12-08T10:31:49+00:00,1856029,2026-12-08T11:15:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Upper Bracket Semifinal 1: XE vs OAS,Xipto Esports,Oasis Gaming,Champion,0.447
+2026-12-08T10:31:49+00:00,1856032,2026-12-09T08:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Lower Bracket Round 1 Match 1: TSBE vs GODX,Team Secret x BOOM Esports,GODX,Open,0.280
+2026-12-08T10:31:49+00:00,1856032,2026-12-09T08:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Lower Bracket Round 1 Match 1: TSBE vs GODX,Team Secret x BOOM Esports,GODX,Solver,0.252
+2026-12-08T10:31:49+00:00,1856032,2026-12-09T08:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Lower Bracket Round 1 Match 1: TSBE vs GODX,Team Secret x BOOM Esports,GODX,Champion,0.266
+2026-12-08T10:31:49+00:00,1846381,2026-12-11T04:00:00+00:00,VCT Pacific Kickoff: Japan - Qualifier 2027,Upper Bracket Final: MRG vs QTD,Murash,QT DIG∞,Open,0.452
+2026-12-08T10:31:49+00:00,1846381,2026-12-11T04:00:00+00:00,VCT Pacific Kickoff: Japan - Qualifier 2027,Upper Bracket Final: MRG vs QTD,Murash,QT DIG∞,Solver,0.419
+2026-12-08T10:31:49+00:00,1846381,2026-12-11T04:00:00+00:00,VCT Pacific Kickoff: Japan - Qualifier 2027,Upper Bracket Final: MRG vs QTD,Murash,QT DIG∞,Champion,0.436
+2026-12-08T10:31:49+00:00,1859184,2026-12-16T20:00:00+00:00,VCT Americas Kickoff - LATAM Final 2027,Grand final: 9z vs Leones,9z Team,Leones,Open,0.442
+2026-12-08T10:31:49+00:00,1859184,2026-12-16T20:00:00+00:00,VCT Americas Kickoff - LATAM Final 2027,Grand final: 9z vs Leones,9z Team,Leones,Solver,0.179
+2026-12-08T10:31:49+00:00,1859184,2026-12-16T20:00:00+00:00,VCT Americas Kickoff - LATAM Final 2027,Grand final: 9z vs Leones,9z Team,Leones,Champion,0.293
+2026-12-08T10:31:49+00:00,1861230,2026-12-17T18:00:00+00:00,VCT Americas Kickoff: Last Chance Qualifier 2027,YFP vs ELE,YFP Gaming,Elevate,Open,0.661
+2026-12-08T10:31:49+00:00,1861230,2026-12-17T18:00:00+00:00,VCT Americas Kickoff: Last Chance Qualifier 2027,YFP vs ELE,YFP Gaming,Elevate,Solver,0.591
+2026-12-08T10:31:49+00:00,1861230,2026-12-17T18:00:00+00:00,VCT Americas Kickoff: Last Chance Qualifier 2027,YFP vs ELE,YFP Gaming,Elevate,Champion,0.626
+2026-12-08T10:43:29+00:00,1846381,2026-12-11T04:00:00+00:00,VCT Pacific Kickoff: Japan - Qualifier 2027,Upper Bracket Final: MRG vs QTD,Murash,QT DIG∞,Solver,0.420
+2026-12-08T10:43:29+00:00,1859184,2026-12-16T20:00:00+00:00,VCT Americas Kickoff - LATAM Final 2027,Grand final: 9z vs Leones,9z Team,Leones,Champion,0.294
+2026-12-08T10:43:29+00:00,1861230,2026-12-17T18:00:00+00:00,VCT Americas Kickoff: Last Chance Qualifier 2027,YFP vs ELE,YFP Gaming,Elevate,Open,0.659
+2026-12-08T10:43:29+00:00,1861230,2026-12-17T18:00:00+00:00,VCT Americas Kickoff: Last Chance Qualifier 2027,YFP vs ELE,YFP Gaming,Elevate,Solver,0.587
+2026-12-08T10:43:29+00:00,1861230,2026-12-17T18:00:00+00:00,VCT Americas Kickoff: Last Chance Qualifier 2027,YFP vs ELE,YFP Gaming,Elevate,Champion,0.623

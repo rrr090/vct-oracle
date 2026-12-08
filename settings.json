@@ -1,20 +1,31 @@
 {
  "Elo": {
-  "k": 0.1204
+  "k": 0.1138,
+  "low_k": 0,
+  "start": 0.0297
  },
  "Rounds": {
-  "k": 0.1861,
-  "margin": 0.8598,
-  "spread": 0.9339
+  "k": 0.1614,
+  "margin": 0.7395,
+  "spread": 0.9089,
+  "low_k": 0,
+  "start": 0
  },
  "Players": {
-  "k": 0.1327,
-  "margin": 0.5131,
-  "spread": 0.9412,
-  "fresh": 0.1987,
+  "k": 0.1557,
+  "margin": 0.8176,
+  "spread": 1.1363,
+  "fresh": 0.2374,
   "mates": 1,
-  "acs": 0.0151,
+  "acs": 0.0118,
   "region_k": 0,
-  "winter": 0.8325
+  "winter": 0.834
+ },
+ "Open": {
+  "k": 0.142,
+  "margin": 0.8337,
+  "spread": 1.5427,
+  "low_k": 1.5,
+  "start": 0
  }
 }

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VCT Oracle</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --card: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --line: rgba(11,11,11,.10); --a: #257de0; --b: #f47230; --good: #006c10;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s0: #8a8a8a;
+}
+@media (prefers-color-scheme: dark) { :root {
+  color-scheme: dark;
+  --page: #0b0b0b; --card: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+  --line: rgba(255,255,255,.10); --a: #338ced; --b: #e76624; --good: #53c556;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s0: #8a8a8a;
+} }
+* { box-sizing: border-box; } a { color: var(--a); }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 32px; line-height: 1.2; margin: 0 0 4px; }
+h2 { font-size: 20px; margin: 48px 0 4px; }
+p { margin: 0; max-width: 68ch; }
+.sub { color: var(--ink2); }
+.small { font-size: 14px; color: var(--ink2); }
+.cards { display: grid; gap: 12px; margin-top: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.top { display: flex; justify-content: space-between; gap: 0 12px; flex-wrap: wrap; font-size: 14px; color: var(--ink2); }
+.teams { display: flex; justify-content: space-between; gap: 16px; font-weight: 600; font-size: 18px; margin: 8px 0 6px; }
+.teams span:last-child { text-align: right; }
+.won::after { content: " \2713"; color: var(--good); }
+.split { display: flex; gap: 2px; height: 8px; }
+.split i { display: block; border-radius: 4px; }
+.split i:first-child { background: var(--a); } .split i:last-child { background: var(--b); }
+.who { display: grid; grid-template-columns: 72px 48px 1fr 48px; gap: 10px; align-items: center; margin-top: 10px; font-size: 14px; }
+.num { font-variant-numeric: tabular-nums; } .r { text-align: right; }
+input[type=range] { width: 100%; accent-color: var(--a); height: 24px; margin: 0; }
+.bet { appearance: none; background: none; cursor: pointer; }
+.bet::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--a) var(--p), var(--b) var(--p)); }
+.bet::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--a) var(--p), var(--b) var(--p)); }
+.bet::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -6px; border-radius: 50%; background: var(--ink); border: 3px solid var(--card); }
+.bet::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 3px solid var(--card); }
+.bet.none { opacity: .45; }
+button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--axis); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+button:hover { border-color: var(--ink2); }
+:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+.score { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 12px; }
+.score b { display: block; font-size: 28px; line-height: 1.2; }
+.score span { font-size: 14px; color: var(--ink2); }
+.race { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 24px; }
+.controls { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.controls input { flex: 1; }
+svg { display: block; width: 100%; height: 320px; touch-action: pan-y; }
+svg text { fill: var(--ink2); font-size: 12px; font-variant-numeric: tabular-nums; }
+#board { list-style: none; margin: 0; padding: 0; position: relative; }
+#board li { display: flex; align-items: center; gap: 8px; height: 36px; position: absolute; left: 0; right: 0; transition: top .25s; font-size: 14px; }
+#board i { width: 16px; height: 2px; border-radius: 1px; flex: none; }
+#board span { flex: 1; } #board small { color: var(--ink2); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: left; font-weight: 400; color: var(--ink2); }
+th, td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--grid); }
+td.bar { width: 22%; min-width: 90px; }
+td.bar i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--a); }
+.team { font-weight: 600; white-space: nowrap; } .new { font-weight: 600; } .old { color: var(--ink2); }
+@media (max-width: 720px) { .race { grid-template-columns: 1fr; } svg { height: 240px; } td.bar, th.bar { display: none; } .who { grid-template-columns: 56px 42px 1fr 42px; } }
+@media (prefers-reduced-motion: reduce) { #board li { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>VCT Oracle</h1>
+  <p class="sub">Machine-learning bots bet fake coins on pro Valorant. Try to beat them. <a href="guide.html">How it works</a></p>
+
+  <h2>Bet against the bot</h2>
+  <p class="sub">Drag the handle to split the chances between the two teams: more blue means the team on the left. Bets lock when the match starts.</p>
+  <div class="score" id="score"></div>
+  <div class="cards" id="open"></div>
+  <div id="doneWrap" hidden><h2>Results</h2><div class="cards" id="done"></div></div>
+
+  <h2>The 2026 coin race</h2>
+  <p class="sub">Each bot started with 1,000 coins and bet a quarter of them on all 622 matches of the season. Coins only move between bots, so being right when the others are wrong pays.</p>
+  <div class="card" style="margin-top:16px">
+    <div class="controls"><button id="play">Play</button><input id="at" type="range" min="0" aria-label="Match of the season"></div>
+    <p class="small" id="caption"></p>
+    <div class="race"><svg id="chart" role="img" aria-label="Coins of each bot over the 2026 season"></svg><ul id="board"></ul></div>
+  </div>
+
+  <h2>Power ranking for 2027</h2>
+  <p class="sub">How often each of 2026's top-league teams would win a best of 3, averaged over all the others, with today's rosters. New players are in bold.</p>
+  <div class="card scroll" style="margin-top:16px"><table><thead><tr><th>#</th><th>Team</th><th class="r">Wins</th><th class="bar"></th><th>Players</th></tr></thead><tbody id="rank"></tbody></table></div>
+  <p class="small" style="margin-top:16px" id="foot"></p>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const pct = p => Math.round(p * 100) + "%";
+const coins = x => Math.round(x).toLocaleString("en");
+const date = s => new Date(s).toLocaleString("en", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+
+// ---- bets: kept in this browser only ----
+let bets = {};
+try { bets = JSON.parse(localStorage.getItem("bets")) || {}; } catch {}
+const keep = () => { try { localStorage.setItem("bets", JSON.stringify(bets)); } catch {} };
+const betOn = m => {  // counts only if placed before the real start; team order can change
+  const b = bets[m.id];
+  if (!b || b.made >= Date.parse(m.starts)) return null;
+  return b.a === m.a ? b.p : 1 - b.p;
+};
+const over = m => m.won !== null;
+
+function showScore() {
+  let w = [1000, 1000, 1000], n = 0;
+  for (const m of D.matches.filter(over)) {
+    const you = betOn(m);
+    if (you === null) continue;
+    n++;
+    const p = [you, m.p, .5].map(x => Math.min(.99, Math.max(.01, m.won ? x : 1 - x)));
+    const price = p.reduce((s, x, i) => s + x * w[i], 0) / w.reduce((s, x) => s + x);
+    w = w.map((x, i) => x * (.75 + .25 * p[i] / price));
+  }
+  $("score").replaceChildren(...["You", "The bot", "Coin flip"].map((name, i) => {
+    const d = el("div"); d.append(el("b", "", coins(w[i])), el("span", "", name)); return d;
+  }));
+  const placed = D.matches.filter(m => !over(m) && betOn(m) !== null).length;
+  const d = el("div"); d.append(el("b", "", `${n} / ${placed}`), el("span", "", "bets settled / waiting")); $("score").append(d);
+}
+
+function split(p) {
+  const s = el("div", "split"), l = el("i"), r = el("i");
+  l.style.flex = Math.max(.01, p); r.style.flex = Math.max(.01, 1 - p); s.append(l, r); return s;
+}
+function row(name, p, middle) {
+  const w = el("div", "who"); const l = el("span", "num r", pct(p)), r = el("span", "num r", pct(1 - p));
+  w.append(el("span", "sub", name), l, middle || split(p), r);
+  return [w, v => { l.textContent = pct(v); r.textContent = pct(1 - v); }];
+}
+function card(m) {
+  const c = el("div", "card"), top = el("div", "top"), teams = el("div", "teams");
+  top.append(el("span", "", [m.event, m.round.toLowerCase(), `best of ${m.best_of}`].filter(Boolean).join(", ")), el("span", "", date(m.starts)));
+  teams.append(el("span", m.won === 1 ? "won" : "", m.a), el("span", m.won === 0 ? "won" : "", m.b));
+  c.append(top, teams, row("The bot", m.p)[0]);
+  const mine = betOn(m);
+  if (over(m) || Date.now() >= Date.parse(m.starts)) {
+    if (mine !== null) c.append(row("You", mine)[0]);
+    else c.append(el("p", "small", over(m) ? "You didn't bet." : "Started. Bets are locked."));
+    return c;
+  }
+  const s = el("input", mine === null ? "bet none" : "bet"); s.type = "range"; s.min = 1; s.max = 99; s.value = Math.round((mine ?? .5) * 100);
+  s.style.setProperty("--p", s.value + "%"); s.setAttribute("aria-label", `Your chance that ${m.a} beats ${m.b}, in percent`);
+  const [r, set] = row("You", mine ?? .5, s), note = el("p", "small", mine === null ? "No bet yet." : "Bet saved.");
+  s.oninput = () => {
+    if (Date.now() >= Date.parse(m.starts)) return draw();
+    s.className = "bet"; s.style.setProperty("--p", s.value + "%");
+    const p = s.value / 100; bets[m.id] = { p, a: m.a, made: Date.now() }; keep(); set(p); note.textContent = "Bet saved."; showScore();
+  };
+  c.append(r, note);
+  return c;
+}
+function draw() {
+  showScore();
+  const open = D.matches.filter(m => !over(m)), done = D.matches.filter(over).reverse();
+  $("open").replaceChildren(...open.map(card));
+  if (!open.length) $("open").append(el("p", "sub", "No matches with both teams known yet."));
+  $("doneWrap").hidden = !done.length;
+  $("done").replaceChildren(...done.map(card));
+}
+draw();
+for (const m of D.matches) { const t = Date.parse(m.starts) - Date.now(); if (t > 0 && t < 2 ** 31) setTimeout(draw, t); }
+
+// ---- coin race ----
+const R = D.race, N = R.coins.length, path = [R.bots.map(() => 1000), ...R.coins];
+const color = { "Champion": "--s1", "Elo": "--s2", "Solver": "--s3", "Average": "--s4", "Network": "--s5", "Strong": "--s6", "Coin flip": "--s0" };
+const about = { "Champion": "mix of three", "Elo": "wins only", "Solver": "solves everyone", "Average": "two ratings", "Network": "neural network", "Strong": "LightGBM", "Coin flip": "always 50/50" };
+const svg = $("chart"), NS = "http://www.w3.org/2000/svg";
+const top_ = Math.ceil(Math.max(...path.flat()) / 500) * 500;
+let at = N;
+const mk = (tag, a, text) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; svg.append(e); return e; };
+const rows = R.bots.map(name => {
+  const li = el("li"), k = el("i"), t = el("span", "", name), v = el("b", "num");
+  k.style.background = `var(${color[name]})`; t.append(" ", el("small", "", about[name])); li.append(k, t, v); $("board").append(li); return { li, v };
+});
+$("board").style.height = R.bots.length * 36 + "px";
+function race() {
+  const W = svg.clientWidth, H = svg.clientHeight, L = 44, B = 8, T = 8, X = i => L + (W - L - 8) * i / N, Y = c => T + (H - T - B) * (1 - c / top_);
+  svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  for (let c = 0; c <= top_; c += 500) {
+    mk("line", { x1: L, x2: W - 8, y1: Y(c), y2: Y(c), style: `stroke:var(${c ? "--grid" : "--axis"})` });
+    mk("text", { x: L - 8, y: Y(c) + 4, "text-anchor": "end" }, c.toLocaleString("en"));
+  }
+  mk("line", { x1: X(at), x2: X(at), y1: T, y2: H - B, style: "stroke:var(--axis)" });
+  R.bots.forEach((name, b) => {
+    let d = ""; for (let i = 0; i <= at; i++) d += (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(path[i][b]).toFixed(1);
+    mk("path", { d, style: `fill:none;stroke:var(${color[name]});stroke-width:2;stroke-linejoin:round;stroke-linecap:round` });
+  });
+  R.bots.forEach((name, b) => mk("circle", { cx: X(at), cy: Y(path[at][b]), r: 4, style: `fill:var(${color[name]});stroke:var(--card);stroke-width:2` }));
+  const order = R.bots.map((_, b) => b).sort((x, y) => path[at][y] - path[at][x]);
+  order.forEach((b, i) => { rows[b].li.style.top = i * 36 + "px"; rows[b].v.textContent = coins(path[at][b]); });
+  $("at").value = at;
+  if (!at) $("caption").textContent = "Start of the season";
+  else { const [t, a, b, won] = R.matches[at - 1]; $("caption").textContent = `Match ${at} of ${N}: ${won ? a : b} beat ${won ? b : a} (${t.replace(/^VCT 2026: |^Valorant | 2026$/g, "")})`; }
+}
+let timer = 0;
+function stop() { cancelAnimationFrame(timer); timer = 0; $("play").textContent = "Play"; }
+$("play").onclick = () => {
+  if (timer) return stop();
+  if (at >= N) at = 0;
+  $("play").textContent = "Pause";
+  const from = at, t0 = performance.now();
+  const step = t => { at = Math.max(0, Math.min(N, from + Math.floor((t - t0) / 25))); race(); if (at < N) timer = requestAnimationFrame(step); else stop(); };
+  timer = requestAnimationFrame(step);
+};
+$("at").max = N;
+$("at").oninput = e => { stop(); at = +e.target.value; race(); };
+svg.addEventListener("pointermove", e => { if (timer) return; const b = svg.getBoundingClientRect(); at = Math.max(0, Math.min(N, Math.round((e.clientX - b.left - 44) / (b.width - 52) * N))); race(); });
+svg.addEventListener("pointerleave", () => { if (!timer) { at = N; race(); } });
+new ResizeObserver(race).observe(svg);
+
+// ---- ranking ----
+$("rank").replaceChildren(...D.ranking.map((t, i) => {
+  const tr = el("tr"), bar = el("td", "bar"), fill = el("i"), who = el("td");
+  fill.style.width = t.p * 100 + "%"; bar.append(fill);
+  t.five.forEach((p, j) => who.append(j ? ", " : "", el("span", t.new.includes(p) ? "new" : "old", p)));
+  if (!t.sure) who.append(el("span", "old", t.five.length ? " (roster not complete)" : "roster not known"));
+  tr.append(el("td", "num sub", i + 1), el("td", "team", t.team), el("td", "num r", pct(t.p)), bar, who);
+  return tr;
+}));
+$("foot").textContent = `Updated ${date(D.built)}. Fake coins only: no real money or prizes. Your bets stay in this browser. Rosters come from PandaScore and may list a coach or miss a late signing.`;
+</script>
+</body>
+</html>

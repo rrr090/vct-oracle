@@ -7,6 +7,20 @@ dependencies = ["pandas", "numpy", "scikit-learn", "lightgbm"]
 
 [dependency-groups]
 dev = ["pytest"]
+net = [
+    "torch>=2.14.1",
+]
+
+[tool.uv]
+default-groups = ["dev", "net"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[[tool.uv.index]]
+name = "pytorch"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch" }

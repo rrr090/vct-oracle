@@ -9,12 +9,18 @@ import lightgbm as lgb
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 
-from data import load
+import data
+import history
 from ratings import PlayerRatings, RoundElo, TeamElo
 
 MODELS = {"Elo": TeamElo, "Rounds": RoundElo, "Players": PlayerRatings}
 SETTINGS = Path(__file__).parent / "settings.json"
 TUNE, TUNE_FROM = 2025, 2024
+
+
+def is_main(m):
+    """Scored and bet on: the top VCT leagues. Other matches are only learned from."""
+    return m.get("main", True)
 
 
 def logloss(p, y):
@@ -30,27 +36,36 @@ def run(model, series):
     return out
 
 
-def tune(series, tries):
-    """Random search. Scored on 2024-2025 only: 2026 is never loaded here."""
-    past = [m for m in series if m["year"] <= TUNE]
+def search(cls, past, mask, tries, rng):
+    """Random search: step away from the best settings so far, in smaller and smaller steps."""
     y = np.array([m["a_won"] for m in past])
-    mask = np.array([m["year"] >= TUNE_FROM for m in past])
+    score = lambda s: logloss(run(cls(**s), past), y)[mask].mean()
+    start = {k: cls().__dict__[k] for k in cls.grid}
+    top = score(start), start
+    for i in range(tries):
+        w = 0.25 * (1 - 0.85 * i / tries)
+        s = dict(top[1])
+        for k in rng.sample(list(cls.grid), rng.randint(1, min(3, len(cls.grid)))):
+            lo, hi = cls.grid[k]
+            s[k] = round(min(hi, max(lo, s[k] + rng.gauss(0, w) * (hi - lo))), 4)
+        top = min(top, (score(s), s), key=lambda t: t[0])
+    return top
+
+
+def tune(series, tries, first=TUNE_FROM, last=TUNE, save=True):
+    """Scored on the years first to last only: 2026 is never loaded here."""
+    past = [m for m in series if m["year"] <= last]
+    recent, main = np.array([m["year"] >= first for m in past]), np.array([is_main(m) for m in past])
     rng, best = random.Random(0), {}
     for name, cls in MODELS.items():
-        score = lambda s: logloss(run(cls(**s), past), y)[mask].mean()
-        start = {k: cls().__dict__[k] for k in cls.grid}
-        top, width = (score(start), start), 0.25
-        for i in range(tries):  # step away from the best so far, in smaller and smaller steps
-            w = width * (1 - 0.85 * i / tries)
-            move = rng.sample(list(cls.grid), rng.randint(1, min(3, len(cls.grid))))
-            s = dict(top[1])
-            for k in move:
-                lo, hi = cls.grid[k]
-                s[k] = round(min(hi, max(lo, s[k] + rng.gauss(0, w) * (hi - lo))), 4)
-            top = min(top, (score(s), s), key=lambda t: t[0])
-        best[name] = top[1]
-        print(f"{name:8} {TUNE_FROM}-{TUNE} log loss {top[0]:.4f}  {top[1]}", flush=True)
-    SETTINGS.write_text(json.dumps(best, indent=1))
+        ll, best[name] = search(cls, past, recent & main, tries, rng)
+        print(f"{name:8} {first}-{last} log loss {ll:.4f}  {best[name]}", flush=True)
+    if (recent & ~main).any():  # the Open bot is for Challengers and qualifiers
+        ll, best["Open"] = search(RoundElo, past, recent & ~main, tries, rng)
+        print(f"{'Open':8} {first}-{last} log loss {ll:.4f}  {best['Open']}", flush=True)
+    if save:
+        SETTINGS.write_text(json.dumps(best, indent=1))
+    return best
 
 
 def features(series, settings):
@@ -66,8 +81,10 @@ def features(series, settings):
         # every feature flips sign when the teams are swapped
         X.append([models["Elo"].diff(m), models["Rounds"].diff(m), pl.diff(m),
                   pl.region_of(m["a"]) - pl.region_of(m["b"]),
-                  pl.experience(m["pa"]) - pl.experience(m["pb"]),
+                  pl.experience(pl.lineup(m, "a")) - pl.experience(pl.lineup(m, "b")),
                   np.mean(fa[-8:]) - np.mean(fb[-8:]), h])
+        if m["a_won"] is None:
+            continue  # not played yet
         for mod in models.values():
             mod.learn(m)
         won, lost = sum(g["a"] for g in m["games"]), sum(g["b"] for g in m["games"])
@@ -82,11 +99,10 @@ def logit(p):
     return np.log(p / (1 - p))
 
 
-def stack(X, probs, y, years, test, since=2023):
-    """Bots that learn from the other bots, trained only on years before the test year."""
+def stack(X, probs, y, tr, te):
+    """Bots that learn from the other bots. tr: matches to learn from, te: matches to predict."""
     team = 1 / (1 + np.exp(-(logit(probs["Rounds"]) + logit(probs["Players"])) / 2))
     X = np.column_stack([logit(probs["Rounds"]), logit(probs["Players"]), X[:, 3:]])
-    tr, te = (years >= since) & (years < test), years == test
     Xs, ys = np.vstack([X[tr], -X[tr]]), np.r_[y[tr], 1 - y[tr]]
     sd = Xs.std(0) + 1e-9
     lr = LogisticRegression(C=0.01, fit_intercept=False).fit(Xs / sd, ys)
@@ -113,14 +129,15 @@ def market(probs, y, coins=1000.0, stake=1.0):
     return names, np.array(path)
 
 
-def report(series, test):
-    settings = json.loads(SETTINGS.read_text()) if SETTINGS.exists() else {}
+def report(series, test, settings=None):
+    settings = settings or (json.loads(SETTINGS.read_text()) if SETTINGS.exists() else {})
     series = [m for m in series if m["year"] <= test]
     years = np.array([m["year"] for m in series])
     y = np.array([m["a_won"] for m in series])
     X, probs = features(series, settings)
-    te = years == test
-    bots = {"Coin flip": np.full(te.sum(), 0.5)} | {n: p[te] for n, p in probs.items()} | stack(X, probs, y, years, test)
+    main = np.array([is_main(m) for m in series])
+    te = main & (years == test)
+    bots = {"Coin flip": np.full(te.sum(), 0.5)} | {n: p[te] for n, p in probs.items()} | stack(X, probs, y, main & (years >= 2023) & (years < test), te)
     yt = y[te]
     names, path = market(bots, yt, stake=0.25)
     coins = dict(zip(names, path[-1]))
@@ -134,15 +151,16 @@ def report(series, test):
         d = (ll - base)[idx].mean(1)
         acc = "  -  " if n == "Coin flip" else f"{((bots[n] > .5) == yt).mean():.1%}"
         print(f"{n:10} {acc:>6} {ll.mean():8.4f}  {(ll-base).mean():+.4f} ({np.quantile(d,.025):+.4f},{np.quantile(d,.975):+.4f}) {coins[n]:7.0f}")
-    return [m for m in series if m["year"] == test], bots, names, path
+    return [m for m in series if m["year"] == test and is_main(m)], bots, names, path
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--tune", type=int, default=0, metavar="TRIES")
     ap.add_argument("--year", type=int, default=2025)
+    ap.add_argument("--kaggle-only", action="store_true", help="leave out Challengers and qualifiers")
     a = ap.parse_args()
-    S = load()
+    S = data.load() if a.kaggle_only else history.load()
     if a.tune:
         tune(S, a.tune)
     report(S, a.year)

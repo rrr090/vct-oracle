@@ -6,6 +6,7 @@ uv run --env-file .env collect.py rosters    PandaScore teams and tournament ros
 uv run --env-file .env collect.py list       GRID list of series
 uv run --env-file .env collect.py details    GRID map scores and lineups
 """
+import http.client
 import json
 import os
 import sqlite3
@@ -53,7 +54,7 @@ def request(source, url, headers, body=None):
                 raise RuntimeError(f"{source} answered {e.code}: {e.read()[:200]!r}") from None
             wait = e.headers.get("Retry-After") or ""
             time.sleep(int(wait) if wait.isdigit() else 10 * 2**attempt)
-        except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError):
+        except (OSError, http.client.HTTPException, ValueError):  # dropped, cut short or garbled reply
             time.sleep(5 * 2**attempt)
     raise RuntimeError(f"{source} kept failing, try again later")
 
@@ -128,6 +129,17 @@ def rosters(db, budget=700, workers=3):
             print(f"  rosters saved: {db.execute('select count(*) from roster').fetchone()[0]}, budget left {budget}", flush=True)
     if bad >= 10:
         print("stopped early: too many failed requests")
+
+
+def teams(db, ids):
+    """PandaScore: today's roster of these teams."""
+    head = {"Authorization": "Bearer " + os.environ["PANDASCORE_TOKEN"].strip()}
+    ids = sorted(ids)
+    for i in range(0, len(ids), 100):
+        q = urllib.parse.urlencode({"filter[id]": ",".join(map(str, ids[i:i + 100])), "per_page": 100})
+        for x in request("pandascore", f"https://api.pandascore.co/valorant/teams?{q}", head):
+            db.execute("insert or replace into team values (?,?,?)", (x["id"], now().isoformat(), json.dumps(x)))
+        db.commit()
 
 
 LIST = """query($after: Cursor, $from: String) { allSeries(first: 50, after: $after,
