@@ -170,7 +170,7 @@ rating_B = rating_B - k * surprise</code></pre>
 <tr><td><b>Strong</b></td><td>LightGBM: many small decision trees that correct the Average bot.</td></tr>
 <tr><td><b>Solver</b></td><td>Solves for everyone's strength at once (below).</td></tr>
 <tr><td><b>Network</b></td><td>The neural network (next chapter).</td></tr>
-<tr><td><b>Champion</b></td><td>The average of Strong, Network and Solver. For qualifiers: Open and Solver, using each team's latest five players.</td></tr>
+<tr><td><b>Champion</b></td><td>The average of Strong, Network and Solver. For qualifiers: Open and Solver, using each team's latest five players, plus an edge for the team whose players have played more pro maps.</td></tr>
 </table></div>
 <h3>The Solver</h3>
 <p>Elo reads history once, from start to finish, and never goes back. Suppose you beat a team everyone thought was weak, and a month later it wins Masters. Your win was better than it looked, but Elo won't fix it.</p>
@@ -288,6 +288,9 @@ opt.step()            # nudge</code></pre>
 <tr><td>Without</td><td class="n">0.624</td><td class="n">64.3%</td></tr>
 </table></div>
 <p>This gain is very unlikely to be luck. When the bot said 80% or more (287 matches), it was right 84% of the time.</p>
+<h3>New since then: experience</h3>
+<p>The ratings treat a new player as average. In smaller leagues that's too kind: a player with few pro maps is usually weaker. So the qualifier Champion now gives an edge to the team whose five have played more maps (<code>qualifiers.py</code>). The edge stops growing at about 20 maps against none, because bigger gaps told us nothing more.</p>
+<p>On 2025 qualifiers, with the edge learned only from earlier matches, log loss went from 0.613 to 0.608 (95% range of the gain: 0.002 to 0.008). It did nothing in 2024, but that was our first year of player data, so everyone looked new. The 2026 exam was already used, so Kickoff 2027 is its first real test.</p>
 <h3>Why not 80% right?</h3>
 <p>Pro teams are close to each other, and one round can decide a map. When two top-league teams met again within 30 days, the same team won only 52% of the time (207 rematches since 2023). Very different methods all end up at almost the same score, which suggests we're near the limit of <em>this data</em>. Going further probably needs information we don't have, like practice results, illness, or who's arguing with their coach.</p>
 
@@ -302,6 +305,13 @@ opt.step()            # nudge</code></pre>
 <tr><td>GRID lineups for the top-league models</td><td>Slightly worse on 2025</td></tr>
 <tr><td>Fill in Challengers lineups from tournament rosters</td><td>Slightly worse</td></tr>
 <tr><td>Extra strength for regions or seasons in the Solver</td><td>Worse</td></tr>
+<tr><td>Old matches count less when that time's agent picks were different from today's</td><td>Worse in top leagues and qualifiers</td></tr>
+<tr><td>Count the best player (or the weakest) more than the others</td><td>No change</td></tr>
+<tr><td>Judge each player against others on the same agent, so a controller's low ACS isn't a bad game</td><td>The Players bot got a bit better, the network didn't. Too small to keep</td></tr>
+<tr><td>Teamplay: strength for each pair of teammates, or for the exact five</td><td>No change, or worse</td></tr>
+<tr><td>Players who use today's meta agents, or many agents</td><td>No change in top leagues. In qualifiers it was only experience in disguise</td></tr>
+<tr><td>Team strength on each map, with a guess of the map bans</td><td>No change</td></tr>
+<tr><td>Momentum, win streaks, rest days, LAN events, playoffs</td><td>No change, LAN worse</td></tr>
 <tr><td>Whole-History Rating, a method from Go and chess</td><td>As good as the Solver, but slower</td></tr>
 <tr><td>Training on the graphics card</td><td>Nearly 3 times slower: our steps are too small to fill it</td></tr>
 </table></div>
@@ -360,6 +370,7 @@ opt.step()            # nudge</code></pre>
 <tr><td><code>solver.py</code></td><td>The Solver</td></tr>
 <tr><td><code>net.py</code></td><td>The neural network</td></tr>
 <tr><td><code>champion.py</code></td><td>Mixes the three and tests them on a year</td></tr>
+<tr><td><code>qualifiers.py</code></td><td>The qualifier Champion: Open, Solver and the experience edge</td></tr>
 <tr><td><code>predict.py</code></td><td>Predicts upcoming matches</td></tr>
 <tr><td><code>predictions.csv</code></td><td>Every prediction, with the time it was made. Never edit it: it's your proof</td></tr>
 <tr><td><code>page.py</code>, <code>web/</code></td><td>Builds the web page</td></tr>

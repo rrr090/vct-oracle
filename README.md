@@ -16,7 +16,8 @@ The **Champion** is the average of three models (as log-odds):
 
 Qualifiers and Challengers use a rating bot, Open, averaged with the Solver. They also use GRID lineups and round
 scores: on 2,002 such matches of 2026, log loss went from 0.624 to 0.617 (95% range of the gain 0.002 to 0.012).
-GRID did not help the top-league models, so they leave it out.
+GRID did not help the top-league models, so they leave it out. Since then the qualifier Champion also gives an edge
+to teams whose players have played more pro maps (`qualifiers.py`): on 2025, log loss 0.613 to 0.608.
 
 **[web/guide.html](web/guide.html) explains everything in simple English.** Download it and open it in a browser.
 

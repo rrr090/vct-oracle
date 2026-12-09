@@ -20,6 +20,7 @@ import bots
 import champion
 import collect
 import history
+import qualifiers
 import solver
 from ratings import RoundElo
 
@@ -72,14 +73,16 @@ def forecast(done, upcoming, db):
     five, _ = lineups(done, db)
     top, low = [m for m in upcoming if m["top"]], [m for m in upcoming if not m["top"]]
     if low:
-        opener, solved = RoundElo(**settings["Open"]), solver.Solver(done, solver.SETUP | {"spread": 1.7})
+        opener, solved = RoundElo(**settings["Open"]), solver.Solver(done, solver.SETUP | {"spread": qualifiers.SPREAD})
+        maps = qualifiers.maps_played(done)
         for m in done:
             opener.learn(m)
         solved.solve(done[-1]["date"].timestamp() / 86400 + 1)
         for m in low:
             m = m | {"pa": five.get(m["a"]), "pb": five.get(m["b"])}
             two = {"Open": opener.predict(m), "Solver": solved.predict(m)}
-            out[m["id"]] = two | {"Champion": float(champion.mix(*two.values()))}
+            gap = qualifiers.edge(maps, m["pa"], m["pb"])
+            out[m["id"]] = two | {"Champion": float(qualifiers.chance(two["Open"], two["Solver"], gap))}
     if top:
         done = history.without_grid(done)
         full = lambda t: five.get(t, [])[:] + [f"?{t}-{i}" for i in range(5 - len(five.get(t, [])))]  # unknown players count as newcomers
