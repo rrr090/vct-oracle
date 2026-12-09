@@ -7,6 +7,7 @@ from pathlib import Path
 import collect
 import history
 import predict
+import sim
 
 WEB = Path(__file__).parent / "web"
 
@@ -58,8 +59,8 @@ if __name__ == "__main__":
     db = collect.open_db()
     done, upcoming = history.load(upcoming=True)
     out = {"built": datetime.now(timezone.utc).isoformat(timespec="seconds"), "matches": matches(done, upcoming),
-           "ranking": ranking(done, db), "race": json.loads((WEB / "race_2026.json").read_text(encoding="utf-8"))}
+           "ranking": ranking(done, db), "odds": sim.odds(done, upcoming, db), "race": json.loads((WEB / "race_2026.json").read_text(encoding="utf-8"))}
     text = json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace("<", "\u003c")
     page = (WEB / "template.html").read_text(encoding="utf-8").replace("__DATA__", text)
     (WEB / "index.html").write_text(page, encoding="utf-8")
-    print(f"web/index.html: {len(out['matches'])} matches, {len(out['ranking'])} teams")
+    print(f"web/index.html: {len(out['matches'])} matches, {len(out['ranking'])} teams, {len(out['odds'])} brackets")

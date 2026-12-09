@@ -113,6 +113,9 @@ details { margin:4px 0 16px; } summary { cursor:pointer; color:var(--a); }
 <label for="bo">Chance to win one map: <b id="bop">60%</b></label><input id="bo" type="range" min="50" max="90" value="60">
 <p>Best of 3: <b id="bo3"></b>. Best of 5: <b id="bo5"></b>.</p>
 </div>
+<h3>Who wins the tournament</h3>
+<p>The page also plays out the rest of each bracket 10,000 times (<code>sim.py</code>). PandaScore says where every winner and loser goes next. Finished matches keep their real result; every other match is decided by a weighted coin with the bot's chance for those two teams. "Fancy United wins it 42%" means Fancy United won 4,200 of the 10,000 pretend tournaments.</p>
+<p>"Top 3" counts places the way a bracket does: teams knocked out in the same round share the place, so in a bigger bracket several teams can be "4th".</p>
 
 <h2 id="data">4. The data</h2>
 <div class="scroll"><table>
@@ -373,6 +376,7 @@ opt.step()            # nudge</code></pre>
 <tr><td><code>qualifiers.py</code></td><td>The qualifier Champion: Open, Solver and the experience edge</td></tr>
 <tr><td><code>predict.py</code></td><td>Predicts upcoming matches</td></tr>
 <tr><td><code>predictions.csv</code></td><td>Every prediction, with the time it was made. Never edit it: it's your proof</td></tr>
+<tr><td><code>sim.py</code></td><td>Plays out each bracket 10,000 times: who wins the tournament</td></tr>
 <tr><td><code>page.py</code>, <code>web/</code></td><td>Builds the web page</td></tr>
 <tr><td><code>tests/</code></td><td>Checks, mostly against seeing the future. Run: <code>uv run pytest</code></td></tr>
 </table></div>

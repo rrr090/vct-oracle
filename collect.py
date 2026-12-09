@@ -5,6 +5,7 @@ uv run --env-file .env collect.py results    PandaScore results and schedule
 uv run --env-file .env collect.py rosters    PandaScore teams and tournament rosters (up to 700 requests)
 uv run --env-file .env collect.py list       GRID list of series
 uv run --env-file .env collect.py details    GRID map scores and lineups
+uv run --env-file .env collect.py rounds     GRID round by round: sides, how each round ended, economy (many hours)
 """
 import http.client
 import json
@@ -38,6 +39,8 @@ def open_db(path=DB):
         create table if not exists grid_state (id text primary key, finished integer, fetched text, json text);
         create table if not exists roster (tournament_id integer primary key, begin_at text, fetched text, json text);
         create table if not exists team (id integer primary key, fetched text, json text);
+        create table if not exists grid_rounds (id text primary key, fetched text, json text);
+        create table if not exists bracket (tournament_id integer primary key, fetched text, json text);
     """)
     return db
 
@@ -133,6 +136,15 @@ def rosters(db, budget=700, workers=3):
         print("stopped early: too many failed requests")
 
 
+def brackets(db, tournaments):
+    """PandaScore: the bracket of these tournaments (who plays the winner or loser of which match). One request each."""
+    head = {"Authorization": "Bearer " + os.environ["PANDASCORE_TOKEN"].strip()}
+    for tid in sorted(tournaments):
+        got = request("pandascore", f"https://api.pandascore.co/tournaments/{tid}/brackets?per_page=100", head)
+        db.execute("insert or replace into bracket values (?,?,?)", (tid, now().isoformat(), json.dumps(got)))
+        db.commit()
+
+
 def teams(db, ids):
     """PandaScore: today's roster of these teams."""
     head = {"Authorization": "Bearer " + os.environ["PANDASCORE_TOKEN"].strip()}
@@ -200,8 +212,42 @@ def details(db, limit=None):
             print(f"  {i} of {len(todo)}", flush=True)
 
 
+ROUND = """query($id: ID!) { seriesState(id: $id) { finished games { sequenceNumber map { name }
+  teams { id name side score money loadoutValue %s players { name kills deaths %s } }
+  segments { sequenceNumber teams { id side won kills objectives { type completionCount } ... on SegmentTeamStateValorant { winType } %s } } } } }"""
+NEW = ROUND % ("firstKill ... on GameTeamStateValorant { headshots damageDealt }",
+               "firstKill ... on GamePlayerStateValorant { headshots damageDealt }", "firstKill")
+OLD = ROUND % ("", "", "")  # GRID answers older matches only without the fields added in its version 3.10
+
+
+def one_round(sid):
+    out = grid("live-data-feed/series-state/graphql", NEW, {"id": sid})
+    if "only available from version" in json.dumps(out.get("errors") or ""):
+        out = grid("live-data-feed/series-state/graphql", OLD, {"id": sid})
+    state = (out.get("data") or {}).get("seriesState")
+    if state is None and out.get("errors") and not any(
+            w in json.dumps(out["errors"]).lower() for w in ("not found", "not_found", "permission", "unavailable")):
+        raise RuntimeError(f"series {sid}: {json.dumps(out['errors'])[:300]}")
+    return state or out
+
+
+def rounds(db, limit=None, workers=3):
+    """GRID: every round of the finished matches we already have, newest first. Resumes where it stopped."""
+    todo = [r[0] for r in db.execute("""select t.id from grid_state t join grid_series s on s.id = t.id
+        where t.finished = 1 and t.id not in (select id from grid_rounds) order by s.start desc""")][:limit]
+    print(f"GRID rounds: {len(todo)} to fetch", flush=True)
+    with ThreadPoolExecutor(workers) as pool:
+        for start in range(0, len(todo), 30):  # download a batch, then write it: only this thread touches the database
+            batch = todo[start:start + 30]
+            got = list(pool.map(one_round, batch))  # all downloaded before writing: keep the database lock short
+            for sid, state in zip(batch, got):
+                db.execute("insert or replace into grid_rounds values (?,?,?)", (sid, now().isoformat(), json.dumps(state)))
+            db.commit()
+            print(f"  {start + len(batch)} of {len(todo)}", flush=True)
+
+
 if __name__ == "__main__":
-    steps = {"results": results, "rosters": rosters, "list": grid_list, "details": details}
+    steps = {"results": results, "rosters": rosters, "list": grid_list, "details": details, "rounds": rounds}
     db = open_db()
     for name in sys.argv[1:] or steps:
         steps[name](db)

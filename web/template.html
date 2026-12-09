@@ -80,6 +80,12 @@ td.bar i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: 
   <div class="cards" id="open"></div>
   <div id="doneWrap" hidden><h2>Results</h2><div class="cards" id="done"></div></div>
 
+  <div id="oddsWrap" hidden>
+    <h2>Who wins the tournament</h2>
+    <p class="sub">The rest of each bracket played 10,000 times, every match with the bot's chance. Finished matches keep their real result.</p>
+    <div id="odds"></div>
+  </div>
+
   <h2>The 2026 coin race</h2>
   <p class="sub">Each bot started with 1,000 coins and bet a quarter of them on all 622 matches of the season. Coins only move between bots, so being right when the others are wrong pays.</p>
   <div class="card" style="margin-top:16px">
@@ -219,6 +225,29 @@ $("at").oninput = e => { stop(); at = +e.target.value; race(); };
 svg.addEventListener("pointermove", e => { if (timer) return; const b = svg.getBoundingClientRect(); at = Math.max(0, Math.min(N, Math.round((e.clientX - b.left - 44) / (b.width - 52) * N))); race(); });
 svg.addEventListener("pointerleave", () => { if (!timer) { at = N; race(); } });
 new ResizeObserver(race).observe(svg);
+
+// ---- tournament odds ----
+const share = p => p > 0 && p < 0.005 ? "<1%" : p > 0.995 && p < 1 ? ">99%" : pct(p);
+if (D.odds && D.odds.length) {
+  $("oddsWrap").hidden = false;
+  $("odds").replaceChildren(...D.odds.map(e => {
+    const card = el("div", "card scroll"), alive = e.teams.filter(t => t.top3 > 0 || t.win > 0), out = e.teams.length - alive.length;
+    card.style.marginTop = "16px";
+    const head = el("div", "top"); head.append(el("span", "", e.event.replace(/^VCT /, "")), el("span", "", `${e.left} matches left`));
+    const table = el("table"), body = el("tbody"), hr = el("tr");
+    ["Team", "Wins it", "", "Top 2", "Top 3"].forEach((h, i) => hr.append(el("th", i === 2 ? "bar" : i ? "r" : "", h)));
+    alive.forEach(t => {
+      const tr = el("tr"), bar = el("td", "bar"), fill = el("i");
+      fill.style.width = t.win * 100 + "%"; bar.append(fill);
+      tr.append(el("td", "team", t.team), el("td", "num r", share(t.win)), bar, el("td", "num r", share(t.top2)), el("td", "num r", share(t.top3)));
+      body.append(tr);
+    });
+    const th = el("thead"); th.append(hr); table.append(th, body);
+    card.append(head, table);
+    if (out) card.append(el("p", "small", `${out} more ${out > 1 ? "teams are" : "team is"} already out.`));
+    return card;
+  }));
+}
 
 // ---- ranking ----
 $("rank").replaceChildren(...D.ranking.map((t, i) => {

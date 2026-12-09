@@ -56,6 +56,7 @@ def from_pandascore(m):
     return {"id": m["id"], "date": when(start), "year": int(start[:4]), "a": f"ps{ta['id']}", "b": f"ps{tb['id']}",
             "a_name": ta["name"], "b_name": tb["name"], "a_won": None if not m["winner_id"] else int(m["winner_id"] == ta["id"]),
             "tournament": f"{m['league']['name']} {m['serie']['full_name']}", "stage": m["tournament"]["name"], "type": m["name"],
+            "tournament_id": m["tournament_id"],
             "wins_needed": m["number_of_games"] // 2 + 1, "games": games, "pa": None, "pb": None,
             "event": f"{m['league']['name']} {m['serie']['full_name']}", "top": m["tournament"]["tier"] in ("s", "a", "b"), "main": False, "status": m["status"]}
 
@@ -151,7 +152,7 @@ def learn_names(series, grid):
 
 def add_grid(series, db):
     """Round scores and lineups for matches Kaggle doesn't have."""
-    grid = [json.loads(text) for (text,) in db.execute("select json from grid_state where finished = 1")]
+    grid = [json.loads(text) | {"grid_id": i} for i, text in db.execute("select id, json from grid_state where finished = 1")]
     grid = [g for g in grid if len(g["teams"]) == 2 and g.get("startedAt")]  # forfeits were never started
     real = learn_names(series, grid)
     pool = defaultdict(list)
@@ -177,7 +178,8 @@ def add_grid(series, db):
             if five is None and all(len(n) == 5 for n in names):
                 five = names
             if five and max(a["score"], b["score"]) >= 13 and a["score"] != b["score"]:
-                game = {"map": ((x["map"] or {}).get("name") or "").title() or None, "a": a["score"], "b": b["score"]}
+                game = {"map": ((x["map"] or {}).get("name") or "").title() or None, "a": a["score"], "b": b["score"],
+                        "grid_team": a["id"], "number": x["sequenceNumber"]}  # to find its rounds later
                 for side, t, names in (("a", a, five[0]), ("b", b, five[1])):
                     here = {player(p["name"]): p for p in t["players"]}
                     game["acs_" + side] = [None] * 5
@@ -187,6 +189,7 @@ def add_grid(series, db):
         wins = sum(x["a"] > x["b"] for x in games), sum(x["a"] < x["b"] for x in games)
         if len(games) == len(s["games"]) and (wins[0] > wins[1]) == bool(s["a_won"]):
             s["without_grid"], s["games"] = s["games"], games
+            s["grid_id"] = g["grid_id"]
         if five:
             s.setdefault("without_grid", s["games"])
             s["pa"], s["pb"] = five

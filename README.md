@@ -79,4 +79,5 @@ plays on after being knocked out.
 - [x] Neural network and Champion
 - [x] Live predictions for the VCT 2027 qualifiers
 - [x] Add all GRID lineups
+- [x] Tournament odds: each bracket played out 10,000 times (`sim.py`)
 - [ ] Live predictions for VCT 2027 Kickoff

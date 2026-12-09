@@ -158,5 +158,6 @@ if __name__ == "__main__":
         ids = {int(m[s][2:]) for m in upcoming if wanted(m, now) for s in "ab"}
         ids |= {int(m[s][2:]) for m in done if m["main"] and m["year"] >= now.year - 1 for s in "ab"}
         collect.teams(db, ids)
+        collect.brackets(db, {m["tournament_id"] for m in upcoming if wanted(m, now)})
     score(done)
     predict(done, upcoming, db, now)
