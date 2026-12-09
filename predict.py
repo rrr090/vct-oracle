@@ -85,6 +85,7 @@ def forecast(done, upcoming, db):
             out[m["id"]] = two | {"Champion": float(qualifiers.chance(two["Open"], two["Solver"], gap))}
     if top:
         done = history.without_grid(done)
+        five, _ = lineups(done, db)  # the top-league models never saw GRID, so their lineups shouldn't come from it either
         full = lambda t: five.get(t, [])[:] + [f"?{t}-{i}" for i in range(5 - len(five.get(t, [])))]  # unknown players count as newcomers
         top = [m | {"pa": full(m["a"]), "pb": full(m["b"])} for m in top]
         series = done + top

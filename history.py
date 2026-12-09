@@ -172,7 +172,7 @@ def add_grid(series, db):
         for x in sorted(g["games"], key=lambda x: x["sequenceNumber"]):
             by = {k if k in ours else real.get(k, k): t for t in x["teams"] for k in [key(t["name"])]}
             a, b = by.get(key(s["a_name"])), by.get(key(s["b_name"]))
-            if not a or not b:
+            if not a or not b or len(by) < 2:  # two GRID names that mean the same team: can't tell them apart
                 continue
             names = [sorted({player(p["name"]) for p in t["players"]}) for t in (a, b)]
             if five is None and all(len(n) == 5 for n in names):

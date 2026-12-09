@@ -52,15 +52,18 @@ def search(cls, past, mask, tries, rng):
     return top
 
 
-def tune(series, tries, first=TUNE_FROM, last=TUNE, save=True):
-    """Scored on the years first to last only: 2026 is never loaded here."""
+def tune(series, tries, first=TUNE_FROM, last=TUNE, save=True, low=None):
+    """Scored on the years first to last only: 2026 is never loaded here.
+    low: the series the Open bot learns from (with GRID round scores), if not the same."""
     past = [m for m in series if m["year"] <= last]
     recent, main = np.array([m["year"] >= first for m in past]), np.array([is_main(m) for m in past])
     rng, best = random.Random(0), {}
     for name, cls in MODELS.items():
         ll, best[name] = search(cls, past, recent & main, tries, rng)
         print(f"{name:8} {first}-{last} log loss {ll:.4f}  {best[name]}", flush=True)
-    if (recent & ~main).any():  # the Open bot is for Challengers and qualifiers
+    past = [m for m in low if m["year"] <= last] if low else past  # the Open bot is for Challengers and qualifiers
+    recent, main = np.array([m["year"] >= first for m in past]), np.array([is_main(m) for m in past])
+    if (recent & ~main).any():
         ll, best["Open"] = search(RoundElo, past, recent & ~main, tries, rng)
         print(f"{'Open':8} {first}-{last} log loss {ll:.4f}  {best['Open']}", flush=True)
     if save:
@@ -160,7 +163,8 @@ if __name__ == "__main__":
     ap.add_argument("--year", type=int, default=2025)
     ap.add_argument("--kaggle-only", action="store_true", help="leave out Challengers and qualifiers")
     a = ap.parse_args()
-    S = data.load() if a.kaggle_only else history.without_grid(history.load())
+    H = None if a.kaggle_only else history.load()
+    S = data.load() if a.kaggle_only else history.without_grid(H)
     if a.tune:
-        tune(S, a.tune)
+        tune(S, a.tune, low=H)  # live, the Open bot sees GRID's round scores
     report(S, a.year)
