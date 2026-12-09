@@ -1,0 +1,118 @@
+# VCT Oracle: predicting pro Valorant matches
+
+## Summary
+
+VCT Oracle gives a win chance for every pro Valorant (VCT) match before it starts. A group of bots then bet
+fake coins against each other with these chances. No real money is involved, and the data providers' terms
+also forbid that use. The main model, the Champion, is an average of three models. I tested it once on all 622
+top-league series of 2026, after all choices were made. It had a log loss of 0.644 and picked the winner 63.5%
+of the time. Plain Elo had 0.665. For qualifiers and Challengers, adding GRID lineups improved log loss from
+0.624 to 0.617 on 2,002 matches of 2026. When that model gave a team 80% or more, it was right 84% of the time.
+A later change, an edge for teams with more experienced players, improved 2025 qualifiers from 0.6133 to 0.6084.
+
+| Exam (2026) | Matches | Model | Log loss | Picked right |
+|---|---|---|---|---|
+| Top leagues | 622 | Champion | 0.644 | 63.5% |
+| | | Average of two rating bots | 0.645 | 62.9% |
+| | | Plain Elo | 0.665 | 62.2% |
+| | | Coin flip | 0.693 | 50% |
+| Qualifiers | 2,002 | Without GRID lineups | 0.624 | 64.3% |
+| | | With GRID lineups | 0.617 | 65.2% |
+
+Log loss measures how good the percentages are. Lower is better.
+
+## Data
+
+| Source | What it gives | What it lacks |
+|---|---|---|
+| Kaggle VCT dataset (from VLR.gg) | 12,725 matches with players, kills, damage, agents, round scores | Dates. After 2022, only the top leagues |
+| PandaScore API | About 18,500 results with exact dates, the schedule, current rosters | Round scores and player stats |
+| GRID Open Access | Round scores and lineups for up to 7,199 matches, many from Challengers | Combat score and damage |
+
+`history.py` joins the three sources into one list in date order. The hard part is names. One source says
+"Mega Minors" where another says "NRG", and a player can be "cryocells" or "cryo". Matches are joined by team
+names, winner, event and date. Every top-league match from 2024 to 2026 was found. This plain step helped more
+than the complex models: with real dates and the extra matches, the Average bot on 2026 went from 0.653 to 0.645.
+
+The main rule is that a model never sees the future. Every prediction uses earlier matches
+only (a walk-forward test). One test changes a match's result and checks that the prediction for that match
+does not move. The years also have fixed jobs: earlier years for training, 2023 to 2025 for choosing ideas and
+settings, and 2026 as a final exam, looked at once.
+
+## Models
+
+- **Rating bots** (`ratings.py`). Elo looks only at who won. Rounds also uses the round score. Players gives
+  each player a rating, and a team is the average of its five. Average is the mean of Rounds and Players.
+- **Solver** (`solver.py`). On each match day it finds the strengths of all teams and players at once that best
+  explain every past result (scipy optimization). A match's weight halves every 280 days, and every strength
+  is pulled a little towards average. So it can re-judge an old win when the opponent later turns out
+  strong, which Elo cannot do.
+- **Strong** (`strong.py`). LightGBM that corrects two rating bots.
+- **Network** (`net.py`). A small PyTorch model with 2,263 parameters. Each player has a memory of 8 numbers and
+  each team 4. It starts as the Average bot and learns only corrections, which begin at zero. It also predicts
+  maps, rounds and player stats. Five copies are trained and averaged.
+- **Champion**. The average of Strong, Network and Solver in log-odds. Strong and Network agree closely
+  (correlation 0.98), and the Solver less so (about 0.9), which is why adding the Solver helps.
+
+Qualifiers use a separate model (`qualifiers.py`): the Open rating bot (Rounds tuned for smaller leagues) and
+the Solver, averaged, with GRID lineups. The ratings treat a new player as average, which is too kind in
+smaller leagues. So the model adds an edge for the team whose five players have played more pro maps. The
+edge stops growing at about 20 maps against none. On 2025, refitted each quarter on earlier matches only, log
+loss went from 0.6133 to 0.6084 (95% range of the gain: 0.0021 to 0.0077). In 2024 it did nothing, because that
+was the first year with player data.
+
+## Method
+
+All ideas were compared on 2023 to 2025. There the Champion beat Average by 0.007 (95% range 0.003 to 0.011).
+On the 2026 exam the lead shrank to 0.0007, which could be luck, and the network alone (0.651) did worse than
+Average. The 95% ranges come from a bootstrap: the matches are resampled 4,000 times and the middle 95% of
+the gains is kept. A gain under about 0.003 is treated as probably luck. The percentages hold up well: when the Champion said 70 to 80% (74% on average), it was right 74% of the time.
+
+Many ideas did not work:
+
+| Idea | Result |
+|---|---|
+| Lower a team's rating when it changes players | Worse in 2024 and 2025 |
+| 30 extra LightGBM inputs (form, map strength, rest days) | Worse: too many inputs for too few matches |
+| 60 checks for patterns in the Champion's mistakes | None stood out; luck alone gives about 3 false alarms |
+| GRID lineups for the top-league models | Slightly worse on 2025 |
+| Momentum, win streaks, rest days, LAN, playoffs | No change, LAN worse |
+| Whole-History Rating | As good as the Solver, but slower |
+| Training on the GPU | Nearly 3 times slower |
+
+I list these because a reader can only judge the gains if they know how many ideas were tried. When many
+ideas are tested, a few will look good by chance.
+
+## Extras
+
+- **Tournament simulator** (`sim.py`). It plays the rest of each bracket or group stage 10,000 times, using the
+  Champion's chance for every match. It handles brackets linked by PandaScore, round robin, Swiss and GSL
+  groups. While adding group stages I found a bug: the upper-final winner of a triple-elimination bracket
+  came out 10th. Teams that leave a bracket by winning are now ranked by who needed the fewest rounds.
+- **Live win chance** (`live.py`). It turns the pre-match chance into a chance to win one round, then counts
+  what is left: the rest of this map (with overtime), then the next maps. Rounds already played count a
+  little as today's form. It reads the score from GRID every 30 seconds.
+- **Web page** (`page.py`). Upcoming matches, a slider to bet fake coins against the bots, tournament odds and
+  a "Strong pick" badge for 80% or more.
+
+## What I learned and the limits
+
+- The results seem close to the limit of public data. Very different methods end at almost the same score.
+  When two top-league teams met again within 30 days, the same team won only 52% of the time (207 rematches
+  since 2023). Things like practice results or illness are not in the data.
+- With little data, a neural network should start from a model that works. My first version learned from
+  zero and overfitted. It needed three versions to beat the Average bot in both test years.
+- 2026 was not fully untouched, because an early version was also tested on it. The experience edge has not
+  had a fresh test yet. The 2027 Kickoff, expected to start on January 14, will be the first. Every prediction is saved
+  with its time in `predictions.csv`.
+- Coins are a noisy score. The Solver ended 2026 with the most coins (1,688) without the best log loss.
+
+## Skills shown
+
+- Python, pandas and numpy for data cleaning and joining messy sources
+- scipy optimization with sparse matrices, time weights and regularization
+- LightGBM and scikit-learn logistic regression
+- PyTorch: a custom network, multi-task loss, ensembles
+- REST and GraphQL APIs (PandaScore, GRID) with resumable downloads
+- Testing with pytest, including tests against data leakage
+- Experiment design: walk-forward tests, a held-out exam, bootstrap ranges, reporting negative results

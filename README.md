@@ -20,6 +20,7 @@ GRID did not help the top-league models, so they leave it out. Since then the qu
 to teams whose players have played more pro maps (`qualifiers.py`): on 2025, log loss 0.613 to 0.608.
 
 **[web/guide.html](web/guide.html) explains everything in simple English.** Download it and open it in a browser.
+A shorter write-up of the project, its results and its method is in [docs/writeup.md](docs/writeup.md).
 
 ## Results on the 2026 season
 
