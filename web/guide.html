@@ -115,7 +115,12 @@ details { margin:4px 0 16px; } summary { cursor:pointer; color:var(--a); }
 </div>
 <h3>Who wins the tournament</h3>
 <p>The page also plays out the rest of each bracket 10,000 times (<code>sim.py</code>). PandaScore says where every winner and loser goes next. Finished matches keep their real result; every other match is decided by a weighted coin with the bot's chance for those two teams. "Fancy United wins it 42%" means Fancy United won 4,200 of the 10,000 pretend tournaments.</p>
-<p>"Top 3" counts places the way a bracket does: teams knocked out in the same round share the place, so in a bigger bracket several teams can be "4th".</p>
+<p>"Top 3" counts places the way a bracket does: teams knocked out in the same round share the place, so in a bigger bracket several teams can be "4th". In a triple-elimination bracket three teams leave by winning a final; the one that needed the fewest rounds is 1st.</p>
+<p>Group stages work too. In a round robin, every match left is played map by map, and teams are ranked by matches won, then maps won minus maps lost (real VCT rules use head-to-head first, so close ties can differ). In a Swiss stage, later rounds are paired at random among teams with the same record, so treat those numbers as a rough guide. GSL groups (winners match, elimination match, decider) are small brackets.</p>
+<h3>Strong picks</h3>
+<p>A match where the bot gives one team 80% or more gets a "Strong pick" badge, and the page keeps a separate score for those. On the 2026 qualifier exam such picks were right 84% of the time. Most matches are closer than that.</p>
+<h3>Live chance during a match</h3>
+<p>Run <code>uv run --env-file .env python live.py</code> while a VCT match is on. It reads the score from GRID every 30 seconds and prints the new chance. It turns the bot's pre-match chance into a chance to win one round, then counts what is left: rounds in this map, then the next maps. Rounds already played count a little as "today's form". To see it on an old match: <code>uv run python live.py --replay GRID_ID --chance 0.55</code>.</p>
 
 <h2 id="data">4. The data</h2>
 <div class="scroll"><table>
@@ -376,7 +381,8 @@ opt.step()            # nudge</code></pre>
 <tr><td><code>qualifiers.py</code></td><td>The qualifier Champion: Open, Solver and the experience edge</td></tr>
 <tr><td><code>predict.py</code></td><td>Predicts upcoming matches</td></tr>
 <tr><td><code>predictions.csv</code></td><td>Every prediction, with the time it was made. Never edit it: it's your proof</td></tr>
-<tr><td><code>sim.py</code></td><td>Plays out each bracket 10,000 times: who wins the tournament</td></tr>
+<tr><td><code>sim.py</code></td><td>Plays out each bracket or group stage 10,000 times: who wins the tournament</td></tr>
+<tr><td><code>live.py</code></td><td>Live win chance during a match, round by round</td></tr>
 <tr><td><code>page.py</code>, <code>web/</code></td><td>Builds the web page</td></tr>
 <tr><td><code>tests/</code></td><td>Checks, mostly against seeing the future. Run: <code>uv run pytest</code></td></tr>
 </table></div>

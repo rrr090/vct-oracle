@@ -264,20 +264,38 @@ new ResizeObserver(race).observe(svg);
 const share = p => p > 0 && p < 0.005 ? "<1%" : p > 0.995 && p < 1 ? ">99%" : pct(p);
 if (D.odds && D.odds.length) {
   $("oddsWrap").hidden = false;
-  $("odds").replaceChildren(...D.odds.map(e => {
-    const card = el("div", "card scroll"), alive = e.teams.filter(t => t.top3 > 0 || t.win > 0), out = e.teams.length - alive.length;
-    card.style.marginTop = "16px";
-    const head = el("div", "top"); head.append(el("span", "", e.event.replace(/^VCT /, "")), el("span", "", `${e.left} matches left`));
-    const table = el("table"), body = el("tbody"), hr = el("tr");
-    ["Team", "Wins it", "", "Top 2", "Top 3"].forEach((h, i) => hr.append(el("th", i === 2 ? "bar" : i ? "r" : "", h)));
-    alive.forEach(t => {
+  const table = (cols, rows, main) => {  // cols: [heading, key]; the bar shows the first column
+    const t = el("table"), th = el("thead"), hr = el("tr"), body = el("tbody");
+    hr.append(el("th", "", "Team"), el("th", "r", cols[0][0]), el("th", "bar", ""), ...cols.slice(1).map(c => el("th", "r", c[0])));
+    rows.forEach(x => {
       const tr = el("tr"), bar = el("td", "bar"), fill = el("i");
-      fill.style.width = t.win * 100 + "%"; bar.append(fill);
-      tr.append(el("td", "team", t.team), el("td", "num r", share(t.win)), bar, el("td", "num r", share(t.top2)), el("td", "num r", share(t.top3)));
+      fill.style.width = x[cols[0][1]] * 100 + "%"; bar.append(fill);
+      tr.append(el("td", "team", x.team), el("td", "num r", share(x[cols[0][1]])), bar, ...cols.slice(1).map(c => el("td", "num r", share(x[c[1]]))));
       body.append(tr);
     });
-    const th = el("thead"); th.append(hr); table.append(th, body);
-    card.append(head, table);
+    th.append(hr); t.append(th, body); return t;
+  };
+  $("odds").replaceChildren(...D.odds.map(e => {
+    const card = el("div", "card scroll"), head = el("div", "top");
+    card.style.marginTop = "16px";
+    head.append(el("span", "", e.event.replace(/^VCT /, "")), el("span", "", `${e.left} matches left`));
+    card.append(head);
+    if (e.kind === "groups") {
+      const cols = e.format === "swiss" ? [["Goes through", "through"], ["Top 2", "top2"]]
+        : e.format === "gsl" ? [["1st seed", "first"], ["Qualifies (top 2)", "top2"]]
+        : [["1st in group", "first"], ["Top 2", "top2"]];
+      for (let g = 1; g <= (e.groups || 1); g++) {
+        const rows = e.teams.filter(t => (t.group || 1) === g);
+        if (!rows.length) continue;
+        if (e.groups > 1) card.append(el("p", "small", `Group ${g}`));
+        card.append(table(cols, rows));
+      }
+      card.append(el("p", "small", e.format === "swiss" ? "Swiss stage: later rounds are paired at random among teams with the same record, so this is a rough guide."
+        : "Teams are ranked by matches won, then by maps won minus maps lost."));
+      return card;
+    }
+    const alive = e.teams.filter(t => t.top3 > 0 || t.win > 0), out = e.teams.length - alive.length;
+    card.append(table([["Wins it", "win"], ["Top 2", "top2"], ["Top 3", "top3"]], alive));
     if (out) card.append(el("p", "small", `${out} more ${out > 1 ? "teams are" : "team is"} already out.`));
     return card;
   }));
