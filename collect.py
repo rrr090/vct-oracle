@@ -41,6 +41,7 @@ def open_db(path=DB):
         create table if not exists team (id integer primary key, fetched text, json text);
         create table if not exists grid_rounds (id text primary key, fetched text, json text);
         create table if not exists bracket (tournament_id integer primary key, fetched text, json text);
+        create table if not exists grid_positions (series text, at text, game integer, map text, round integer, json text);
     """)
     return db
 

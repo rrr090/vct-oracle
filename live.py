@@ -79,14 +79,17 @@ def live_chance(p_series, need, done_maps, a, b):
 
 
 def grid_id(db, m):
-    """The GRID series for a PandaScore match: same two teams, starting within 12 hours."""
+    """The GRID series for a PandaScore match: both teams, or one team at almost the same time (names differ,
+    like "M&M" and "MnM"), within 12 hours."""
     want = {history.key(m["a_name"]), history.key(m["b_name"])}
     lo, hi = [(m["date"] + timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%SZ") for h in (-12, 12)]
-    for sid, text in db.execute("select id, json from grid_series where start between ? and ?", (lo, hi)):
-        names = {history.key(t["baseInfo"]["name"]) for t in json.loads(text)["teams"]}
-        if names == want:
-            return sid
-    return None
+    best = None
+    for sid, start, text in db.execute("select id, start, json from grid_series where start between ? and ?", (lo, hi)):
+        same = len(want & {history.key(t["baseInfo"]["name"]) for t in json.loads(text)["teams"]})
+        hours = abs((datetime.fromisoformat(start.replace("Z", "+00:00")) - m["date"]).total_seconds()) / 3600
+        if same == 2 or (same == 1 and hours <= 1):
+            best = min(best or (9, 99, sid), (2 - same, hours, sid))
+    return best and best[2]
 
 
 def follow(every=30):
