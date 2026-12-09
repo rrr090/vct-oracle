@@ -29,7 +29,12 @@ p { margin: 0; max-width: 68ch; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
 .top { display: flex; justify-content: space-between; gap: 0 12px; flex-wrap: wrap; font-size: 14px; color: var(--ink2); }
 .teams { display: flex; justify-content: space-between; gap: 16px; font-weight: 600; font-size: 18px; margin: 8px 0 6px; }
-.teams span:last-child { text-align: right; }
+.teams > span:last-child { text-align: right; }
+.badge { display: inline-block; vertical-align: 2px; margin: 0 6px; padding: 0 8px; border: 1px solid var(--axis); border-radius: 999px;
+  font-size: 12px; font-weight: 600; line-height: 20px; color: var(--ink); white-space: nowrap; }
+.why { margin-top: 10px; font-size: 14px; }
+.why summary { cursor: pointer; color: var(--ink2); width: max-content; }
+.why ul { margin: 6px 0 0; padding-left: 20px; }
 .won::after { content: " \2713"; color: var(--good); }
 .split { display: flex; gap: 2px; height: 8px; }
 .split i { display: block; border-radius: 4px; }
@@ -77,6 +82,8 @@ td.bar i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: 
   <h2>Bet against the bot</h2>
   <p class="sub">Drag the handle to split the chances between the two teams: more blue means the team on the left. Bets lock when the match starts.</p>
   <div class="score" id="score"></div>
+  <p id="strong" style="margin-top:12px"></p>
+  <p class="small">A strong pick is a match where the bot gives one team 80% or more. When we tested the bot on the 2026 qualifiers, these picks were right about 84% of the time. Most matches are closer than that.</p>
   <div class="cards" id="open"></div>
   <div id="doneWrap" hidden><h2>Results</h2><div class="cards" id="done"></div></div>
 
@@ -136,6 +143,12 @@ function showScore() {
   const d = el("div"); d.append(el("b", "", `${n} / ${placed}`), el("span", "", "bets settled / waiting")); $("score").append(d);
 }
 
+function showStrong() {
+  const s = D.strong || { right: 0, of: 0 }, p = $("strong");
+  p.replaceChildren("Strong picks so far: ", el("b", "", s.of ? `${s.right} of ${s.of} right` : "no finished strong picks yet"));
+  if (s.of) p.append(` (${pct(s.right / s.of)})`);
+}
+
 function split(p) {
   const s = el("div", "split"), l = el("i"), r = el("i");
   l.style.flex = Math.max(.01, p); r.style.flex = Math.max(.01, 1 - p); s.append(l, r); return s;
@@ -145,15 +158,34 @@ function row(name, p, middle) {
   w.append(el("span", "sub", name), l, middle || split(p), r);
   return [w, v => { l.textContent = pct(v); r.textContent = pct(1 - v); }];
 }
+function side(name, won, strong, left) {  // a team name, with the "Strong pick" badge next to the favourite
+  const s = el("span"), n = el("span", won ? "won" : "", name);
+  if (!strong) s.append(n);
+  else { const b = el("span", "badge", "Strong pick"); if (left) s.append(n, b); else s.append(b, n); }
+  return s;
+}
+function why(m) {  // plain facts, left team first
+  const w = m.why, d = el("details", "why"), ul = el("ul"), li = t => ul.append(el("li", "", t));
+  d.append(el("summary", "", "Why"), ul);
+  if (w.bots.length) li(`Each bot's chance for ${m.a}: ` + w.bots.map(([name, p]) => `${name} ${pct(p)}`).join(", "));
+  const exp = (x, known) => x === null ? "not known" : coins(x) + (known < 5 ? ` (${known} of 5 players known)` : "");
+  li(`Pro maps per player: ${exp(w.maps[0], w.known[0])} vs ${exp(w.maps[1], w.known[1])}`);
+  const form = ([won, n]) => n ? `${won} of ${n}` : "no maps";
+  li(`Maps won in the last 10: ${form(w.form[0])} vs ${form(w.form[1])}`);
+  const [x, y] = w.h2h;
+  li(x + y ? `Against each other in the last 12 months: ${x} vs ${y} matches won` : "They did not play each other in the last 12 months.");
+  return d;
+}
 function card(m) {
   const c = el("div", "card"), top = el("div", "top"), teams = el("div", "teams");
   top.append(el("span", "", [m.event, m.round.toLowerCase(), `best of ${m.best_of}`].filter(Boolean).join(", ")), el("span", "", date(m.starts)));
-  teams.append(el("span", m.won === 1 ? "won" : "", m.a), el("span", m.won === 0 ? "won" : "", m.b));
+  teams.append(side(m.a, m.won === 1, m.strong && m.p > .5, true), side(m.b, m.won === 0, m.strong && m.p < .5, false));
   c.append(top, teams, row("The bot", m.p)[0]);
-  const mine = betOn(m);
+  const mine = betOn(m), facts = !over(m) && m.why ? why(m) : null;
   if (over(m) || Date.now() >= Date.parse(m.starts)) {
     if (mine !== null) c.append(row("You", mine)[0]);
     else c.append(el("p", "small", over(m) ? "You didn't bet." : "Started. Bets are locked."));
+    if (facts) c.append(facts);
     return c;
   }
   const s = el("input", mine === null ? "bet none" : "bet"); s.type = "range"; s.min = 1; s.max = 99; s.value = Math.round((mine ?? .5) * 100);
@@ -165,6 +197,7 @@ function card(m) {
     const p = s.value / 100; bets[m.id] = { p, a: m.a, made: Date.now() }; keep(); set(p); note.textContent = "Bet saved."; showScore();
   };
   c.append(r, note);
+  if (facts) c.append(facts);
   return c;
 }
 function draw() {
@@ -175,6 +208,7 @@ function draw() {
   $("doneWrap").hidden = !done.length;
   $("done").replaceChildren(...done.map(card));
 }
+showStrong();
 draw();
 for (const m of D.matches) { const t = Date.parse(m.starts) - Date.now(); if (t > 0 && t < 2 ** 31) setTimeout(draw, t); }
 
