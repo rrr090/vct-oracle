@@ -133,15 +133,23 @@ def ranking(done, db, least=10):
     games = [{"id": f"{a} {b}", "date": now, "year": now.year, "a": a, "b": b, "a_name": name[a], "b_name": name[b], "a_won": None, "tournament": "",
               "stage": "", "type": "", "wins_needed": 2, "games": [], "pa": None, "pb": None, "top": True, "main": False, "status": "not_started"}
              for a, b in combinations(ids, 2)]
-    chance = predict.forecast(done, games, db)
+    forecast = predict.forecast(done, games, db)
+    chance = {(g["a"], g["b"]): forecast[g["id"]]["Champion"] for g in games}
     wins = dict.fromkeys(ids, 0.0)
-    for g in games:
-        p = chance[g["id"]]["Champion"]
-        wins[g["a"]] += p
-        wins[g["b"]] += 1 - p
+    for (a, b), p in chance.items():
+        wins[a] += p
+        wins[b] += 1 - p
     five, sure = predict.lineups(done, db)
-    return [{"team": name[t], "p": round(wins[t] / (len(ids) - 1), 3), "five": five[t],
-             "new": [p for p in five[t] if p not in last[t]], "sure": t in sure} for t in sorted(ids, key=lambda t: -wins[t])]
+    order = sorted(ids, key=lambda t: -wins[t])
+    vs = versus(order, chance)
+    return [{"team": name[t], "p": round(wins[t] / (len(ids) - 1), 3), "five": five[t], "vs": vs[t],
+             "new": [p for p in five[t] if p not in last[t]], "sure": t in sure} for t in order]
+
+
+def versus(order, chance):
+    """{team: [its chance to beat each team in order, None against itself]}; chance holds each pair one way round."""
+    get = lambda a, b: chance[a, b] if (a, b) in chance else 1 - chance[b, a]
+    return {a: [None if a == b else round(get(a, b), 3) for b in order] for a in order}
 
 
 

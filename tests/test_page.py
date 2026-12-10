@@ -90,3 +90,9 @@ def test_profiles_give_each_team_its_five_rank_and_last_results():
     assert got["Y"]["five"] == ["b1"] and "rank" not in got["Y"] and got["Y"]["recent"][0][2:] == ["Z", 0, 0, 0]
     assert got["Q"] == {"recent": [], "five": []}
     assert page.maps_won({"games": games((13, 5), (3, 13), (13, 11))}) == [2, 1] and page.maps_won({"games": []}) is None
+
+
+def test_versus_gives_each_team_its_chance_against_every_other_in_order():
+    chance = {("a", "b"): 0.7, ("a", "c"): 0.6, ("b", "c"): 0.45}  # only one way round, as the ranking plays each pair once
+    got = page.versus(["c", "a", "b"], chance)
+    assert got == {"c": [None, 0.4, 0.55], "a": [0.6, None, 0.7], "b": [0.45, 0.3, None]}
