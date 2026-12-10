@@ -58,8 +58,9 @@ def depth(bracket, order):
     return d
 
 
-def play(bracket, order, chance, rng):
+def play(bracket, order, chance, rng, seen=None):
     """One run: {team id: place}. chance(a, b, maps to win) -> chance that a wins. None if a match can't be filled.
+    seen: a dict that gets {match id: (winner, loser)} of this run, for the bracket drawing.
 
     Some brackets let several teams through by winning (triple elimination, GSL groups): the one that got there
     in the fewest rounds places first. Teams knocked out come after them, a later round placing better."""
@@ -86,6 +87,8 @@ def play(bracket, order, chance, rng):
             out.append(((0, d[i]), result[i][1]))  # knocked out here
         if (i, "winner") not in sent:
             out.append(((1, -d[i]), result[i][0]))  # won its way out of the bracket
+    if seen is not None:
+        seen.update(result)
     return {team: 1 + sum(x > score for x, _ in out) for score, team in out}  # same round, same place
 
 
@@ -232,16 +235,26 @@ def table(matches, chance, rng, swiss=0):
     return {t: k + 1 for k, t in enumerate(sorted(teams, key=lambda t: (-wins[t], -maps[t], luck[t])))}
 
 
-def simulate(bracket, chance, runs=RUNS, seed=0):
+def simulate(bracket, chance, runs=RUNS, seed=0, slots=None):
     """{team id: Counter of places} over many runs, or None if it can't be played out yet.
-    In a group stage the place is within the team's group."""
+    In a group stage the place is within the team's group.
+    slots: a dict that gets, for each bracket match, {"in": Counter of the teams that played it, "won": Counter of
+    the teams that won it}, counted over the runs (brackets and GSL groups only)."""
     k = kind(bracket)
     if not k:
         return None
     rng, count, pieces = random.Random(seed), {}, sections(bracket, k)
     if k in ("bracket", "gsl"):
         orders = [plan(s) for s in pieces]
-        run = lambda: [play(s, o, chance, rng) for s, o in zip(pieces, orders)]
+
+        def run():
+            seen = {} if slots is not None else None
+            out = [play(s, o, chance, rng, seen) for s, o in zip(pieces, orders)]
+            for i, (w, l) in (seen or {}).items():
+                c = slots.setdefault(i, {"in": Counter(), "won": Counter()})
+                c["in"].update((w, l))
+                c["won"][w] += 1
+            return out
     else:
         need = swiss_target(pieces[0]) if k == "swiss" else 0
         run = lambda: [table(s, chance, rng, need) for s in pieces]
@@ -254,10 +267,59 @@ def simulate(bracket, chance, runs=RUNS, seed=0):
     return count
 
 
+def label(name):
+    """The round of a bracket match, from its name: 'Upper Bracket Semifinal 2: A vs B' -> 'Semifinal'.
+    Empty if the name has no round in it."""
+    if ":" not in name:
+        return ""
+    head = re.sub(r"\s+(match\s*)?\d+$", "", name.split(":")[0].strip(), flags=re.I)
+    head = re.sub(r"^(upper|lower|winners?'?|losers?'?)\s+bracket\s*", "", head, flags=re.I)
+    return head[:1].upper() + head[1:]
+
+
+def layout(bracket):
+    """Where each match of a bracket goes in a drawing: {match id: (side, column)}, in playing order.
+
+    side is 'upper', 'lower' (a team gets there by losing a match, or through another lower match) or 'final'
+    (the last match, joining the upper and the lower bracket). Columns count from 1 within each side;
+    the final comes after all of them."""
+    order = plan(bracket)
+    by, sent, side, col = {m["id"]: m for m in bracket}, fed(bracket), {}, {}
+    prev = {i: [p for p in by[i]["previous_matches"] if p["match_id"] in by] for i in order}
+    for i in order:
+        side[i] = "lower" if any(p["type"] == "loser" or side[p["match_id"]] == "lower" for p in prev[i]) else "upper"
+        col[i] = 1 + max((col[p["match_id"]] for p in prev[i] if side[p["match_id"]] == side[i]), default=0)
+    final = [i for i in order if (i, "winner") not in sent and (i, "loser") not in sent
+             and {side[p["match_id"]] for p in prev[i]} == {"upper", "lower"}]
+    for i in final:
+        side[i], col[i] = "final", 1 + max(col[j] for j in order if j not in final)
+    return {i: (side[i], col[i]) for i in order}
+
+
+def drawing(bracket, slots, names, runs=RUNS):
+    """The matches of a bracket for the page's drawing, in playing order: round, side and column, which matches
+    the teams come from, the teams known so far, the result once finished, and for each team how often it played
+    this match (reach) and won it in the runs. slots: from simulate()."""
+    by, out = {m["id"]: m for m in bracket}, []
+    for i, (side, col) in layout(bracket).items():
+        m, c = by[i], slots.get(i) or {"in": Counter(), "won": Counter()}
+        row = {"id": i, "round": label(m.get("name") or ""), "side": side, "col": col, "best_of": m["number_of_games"],
+               "starts": m["scheduled_at"], "status": m["status"], "known": [names[t] for t in ids(m)],
+               "from": [[p["match_id"], p["type"]] for p in m["previous_matches"] if p["match_id"] in by],
+               "teams": [[names[t], round(n / runs, 3), round(c["won"][t] / runs, 3)]
+                         for t, n in c["in"].most_common() if n / runs >= 0.005]}  # [team, reach, won]
+        if m["status"] == "finished" and m["winner_id"] and len(ids(m)) == 2:
+            w, _, x, y = score(m)
+            row |= {"winner": names[w], "score": [x, y]}  # the winner's maps first
+        out.append(row)
+    return out
+
+
 def odds(done, upcoming, db, wanted=lambda m: m["tournament"].startswith("VCT")):
     """For each bracket or group stage still being played: every team's chances.
 
-    A bracket ("kind": "bracket") gives win / top2 / top3. A group stage ("kind": "groups", "format": "round robin",
+    A bracket ("kind": "bracket") gives win / top2 / top3, and slots: its matches for a drawing (see drawing()).
+    A group stage ("kind": "groups", "format": "round robin",
     "swiss" or "gsl") gives each team its group number, first and top2 in the group, places (the chance of each
     place in the group) and, in a Swiss stage, through (the chance to reach the wins that go through). Group stages
     also fill win / top2 / top3 (within the group), so a page made for brackets still works."""
@@ -287,7 +349,8 @@ def odds(done, upcoming, db, wanted=lambda m: m["tournament"].startswith("VCT"))
             x, y = sorted((a, c))
             p = got[f"sim {tid} {x} {y} {n}"]["Champion"]
             return p if a == x else 1 - p
-        count = simulate(b, chance)
+        slots = {}
+        count = simulate(b, chance, slots=slots)
         if not count:
             continue
         names = {o["opponent"]["id"]: o["opponent"]["name"] for m in b for o in m["opponents"] if o.get("opponent")}
@@ -296,7 +359,8 @@ def odds(done, upcoming, db, wanted=lambda m: m["tournament"].startswith("VCT"))
         event = {"event": f"{m['tournament']} {m['stage']}", "left": sum(x["status"] not in ("finished", "canceled") for x in b)}
         if k == "bracket":
             teams = [{"team": names[t], "win": top(c, 1), "top2": top(c, 2), "top3": top(c, 3)} for t, c in count.items()]
-            out.append({"kind": "bracket"} | event | {"teams": sorted(teams, key=lambda t: (-t["win"], -t["top2"], -t["top3"]))})
+            out.append({"kind": "bracket"} | event | {"teams": sorted(teams, key=lambda t: (-t["win"], -t["top2"], -t["top3"])),
+                                                      "slots": drawing(b, slots, names)})
             continue
         teams = []
         for g, s in enumerate(sections(b, k), 1):

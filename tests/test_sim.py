@@ -175,3 +175,58 @@ def test_odds_tells_groups_from_brackets(monkeypatch):
     assert {t["group"] for t in groups["teams"]} == {1, 2} and len(groups["teams"]) == 6
     t = groups["teams"][0]
     assert abs(sum(t["places"]) - 1) < 1e-9 and t["first"] == t["win"] == t["places"][0] and t["top3"] == 1
+
+
+def test_round_labels_come_from_match_names():
+    assert sim.label("Upper Bracket Semifinal 2: A vs B") == "Semifinal"
+    assert sim.label("Upper Bracket Quarterfinals Match 3: GSH vs GG") == "Quarterfinals"
+    assert sim.label("Lower bracket round 1 match 1: AMHR vs DFM") == "Round 1"
+    assert sim.label("Lower Bracket Final: SZ vs TBD") == "Final"
+    assert sim.label("Grand final: 9z vs Leones") == "Grand final"
+    assert sim.label("YFP vs ELE") == "" and sim.label("") == ""
+
+
+def test_layout_puts_matches_in_upper_lower_and_final():
+    got = sim.layout(double_elimination())
+    assert got == {1: ("upper", 1), 2: ("upper", 1), 3: ("upper", 2), 4: ("lower", 1), 5: ("lower", 2), 6: ("final", 3)}
+    assert list(got) == sim.plan(double_elimination())  # playing order
+    single = [match(1, (1, 2)), match(2, (3, 4)), match(3, prev=((1, "winner"), (2, "winner")), when="2026-12-02")]
+    assert sim.layout(single) == {1: ("upper", 1), 2: ("upper", 1), 3: ("upper", 2)}  # no lower bracket: no "final" side
+
+
+def test_slots_count_who_played_and_won_each_match():
+    slots, runs = {}, 400
+    sim.simulate(double_elimination(first=1), best(3), runs=runs, slots=slots)
+    assert slots[1]["in"] == {1: runs, 2: runs} and slots[1]["won"] == {1: runs}  # finished: the real teams
+    assert slots[3]["in"] == {1: runs, 3: runs} and slots[3]["won"] == {3: runs}
+    assert slots[6]["in"][3] == runs and slots[6]["won"] == {3: runs}
+    assert all(sum(c["in"].values()) == 2 * runs and sum(c["won"].values()) == runs for c in slots.values())
+    assert slots[4]["in"] == {2: runs, 4: runs} and 0.4 < slots[4]["won"][2] / runs < 0.6  # a coin flip
+    assert sim.simulate(double_elimination(), best(3), runs=10) == sim.simulate(double_elimination(), best(3), runs=10, slots={})
+
+
+def test_drawing_gives_the_page_each_match():
+    bracket = double_elimination(first=1)
+    bracket[0]["results"] = [{"team_id": 1, "score": 2}, {"team_id": 2, "score": 1}]
+    slots = {}
+    sim.simulate(bracket, best(3), runs=200, slots=slots)
+    rows = {r["id"]: r for r in sim.drawing(bracket, slots, {t: f"T{t}" for t in range(1, 5)}, runs=200)}
+    assert rows[1]["winner"] == "T1" and rows[1]["score"] == [2, 1] and rows[1]["known"] == ["T1", "T2"]
+    assert "winner" not in rows[3] and rows[3]["known"] == [] and rows[3]["from"] == [[1, "winner"], [2, "winner"]]
+    assert rows[3]["teams"] == [["T1", 1.0, 0.0], ["T3", 1.0, 1.0]] or rows[3]["teams"] == [["T3", 1.0, 1.0], ["T1", 1.0, 0.0]]
+    assert (rows[6]["side"], rows[6]["col"], rows[6]["best_of"]) == ("final", 3, 5)
+    assert rows[6]["teams"][0] == ["T3", 1.0, 1.0]  # most likely first
+
+
+def test_odds_draws_brackets_and_keeps_its_keys(monkeypatch):
+    db = sqlite3.connect(":memory:")
+    db.execute("create table bracket (tournament_id integer primary key, fetched text, json text)")
+    db.execute("insert into bracket values (1, '', ?)", (json.dumps(double_elimination()),))
+    upcoming = [{"status": "not_started", "tournament_id": 1, "tournament": "VCT Kickoff", "stage": "Playoffs"}]
+    monkeypatch.setattr(predict, "forecast", lambda done, games, db: {g["id"]: {"Champion": 0.5} for g in games})
+    (bracket,) = sim.odds([], upcoming, db)
+    assert {"kind", "event", "left", "teams", "slots"} <= set(bracket)
+    assert [s["id"] for s in bracket["slots"]] == sim.plan(double_elimination())
+    final = bracket["slots"][-1]
+    assert final["side"] == "final" and abs(sum(t[2] for t in final["teams"]) - 1) < 0.01  # someone wins it every run
+    assert abs(sum(t[1] for t in final["teams"]) - 2) < 0.02  # two teams play it
