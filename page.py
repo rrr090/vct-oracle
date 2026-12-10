@@ -1,5 +1,7 @@
 """Build the web page: uv run python page.py, then open web/index.html."""
+import io
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from itertools import combinations
 from pathlib import Path
@@ -11,6 +13,7 @@ import qualifiers
 import sim
 
 WEB = Path(__file__).parent / "web"
+LOGO = 96  # pixels: logos are saved this size
 STRONG = 0.795  # a "strong pick": the page shows 80% or more for one team
 
 
@@ -27,8 +30,37 @@ def matches(done, upcoming):
         p = float(r["p_a"]) if r["team_a"] == m["a_name"] else round(1 - float(r["p_a"]), 3)
         out[r["match"]] = {"id": r["match"], "starts": m["date"].isoformat(), "event": m["tournament"], "round": m["type"].split(":")[0] if ":" in m["type"] else "",
                            "a": m["a_name"], "b": m["b_name"], "p": p, "strong": strong(p),
-                           "best_of": m["wins_needed"] * 2 - 1, "bot": r["bot"], "won": m["a_won"]}
+                           "best_of": m["wins_needed"] * 2 - 1, "bot": r["bot"], "won": m["a_won"], "score": maps_won(m)}
     return sorted(out.values(), key=lambda m: m["starts"])
+
+
+def maps_won(m):
+    """[maps won by a, maps won by b], or None before any map is played."""
+    games = m.get("games") or []
+    return [sum(g["a"] > g["b"] for g in games), sum(g["b"] > g["a"] for g in games)] if games else None
+
+
+def profiles(done, names, five, ranked, last=10):
+    """For each team name: its likely five, its place in the power ranking (if it has one) and its last results,
+    newest first: [date, event, opponent, won, maps won, maps lost]."""
+    ids, recent = {}, {n: [] for n in names}
+    for m in done:
+        for s, o in (("a", "b"), ("b", "a")):
+            n = m[s + "_name"]
+            if n in recent:
+                ids[n] = m[s]
+                x, y = maps_won(m) or [0, 0]
+                mine, theirs = (x, y) if s == "a" else (y, x)
+                recent[n].append([m["date"].isoformat(), m["tournament"], m[o + "_name"], int(bool(m["a_won"]) == (s == "a")), mine, theirs])
+    rank = {t["team"]: (i + 1, t) for i, t in enumerate(ranked)}
+    out = {}
+    for n in names:
+        row = {"recent": recent[n][::-1][:last], "five": five.get(ids.get(n), [])}
+        if n in rank:
+            i, t = rank[n]
+            row |= {"rank": i, "p": t["p"], "five": t["five"], "new": t["new"]}
+        out[n] = row
+    return out
 
 
 def strong(p):
@@ -112,6 +144,54 @@ def ranking(done, db, least=10):
              "new": [p for p in five[t] if p not in last[t]], "sure": t in sure} for t in sorted(ids, key=lambda t: -wins[t])]
 
 
+
+def team_info(db):
+    """{team name: PandaScore team} as the newest match gives it: id, acronym and logo addresses."""
+    out = {}
+    for (j,) in db.execute("select json from pandascore order by begin_at"):
+        for o in json.loads(j)["opponents"]:
+            out[o["opponent"]["name"]] = o["opponent"]
+    return out
+
+
+def fetch_logo(url, path):
+    """Download one logo and save it as a small PNG. False if it can't be had."""
+    from PIL import Image
+    for route in collect.ROUTES:  # system proxy, then direct
+        try:
+            with route.open(collect.urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=40) as r:
+                image = Image.open(io.BytesIO(r.read())).convert("RGBA")
+            image.thumbnail((LOGO, LOGO))
+            image.save(path, optimize=True)
+            return True
+        except Exception:
+            continue
+    return False
+
+
+def teams(info, names, folder=WEB / "logos", fetch=fetch_logo):
+    """{name: {"tag": short name, "logo": path the page loads}} for the teams on the page. Logos are downloaded
+    once into web/logos; a team without one gets only its tag, and the page draws a badge."""
+    folder.mkdir(exist_ok=True)
+    out, missing = {}, []
+    for n in sorted(names):
+        t = info.get(n) or {}
+        out[n] = {"tag": t.get("acronym") or ""}
+        url = t.get("dark_mode_image_url") or t.get("image_url")  # the page is dark
+        if url:
+            f = folder / f"{t['id']}.png"
+            missing += [] if f.exists() else [(n, url, f)]
+            out[n]["file"] = f
+    with ThreadPoolExecutor(8) as pool:
+        got = dict(zip([n for n, _, _ in missing], pool.map(lambda x: fetch(x[1], x[2]), missing)))
+    for n, row in out.items():
+        f = row.pop("file", None)
+        if f and got.get(n, True) and f.exists():
+            row["logo"] = f"{folder.name}/{f.name}"
+    print(f"logos: {sum('logo' in r for r in out.values())} of {len(out)} teams ({sum(got.values())} new)")
+    return out
+
+
 if __name__ == "__main__":
     db = collect.open_db()
     done, upcoming = history.load(upcoming=True)
@@ -121,7 +201,13 @@ if __name__ == "__main__":
         if m["won"] is None and m["id"] in info:
             m["why"] = why(done, info[m["id"]], rows, maps, five)
     out = {"built": datetime.now(timezone.utc).isoformat(timespec="seconds"), "matches": shown, "strong": strong_score(shown),
-           "ranking": ranking(done, db), "odds": sim.odds(done, upcoming, db), "race": json.loads((WEB / "race_2026.json").read_text(encoding="utf-8"))}
+           "ranking": ranking(done, db), "odds": sim.odds(done, upcoming, db)}
+    names = {n for m in shown for n in (m["a"], m["b"])} | {t["team"] for t in out["ranking"]}
+    names |= {t["team"] for e in out["odds"] for t in e["teams"]}
+    names |= {n for e in out["odds"] for s in e.get("slots", []) for n in s["known"] + [t[0] for t in s["teams"]]}
+    out["teams"] = teams(team_info(db), names)
+    for n, row in profiles(done, names, five, out["ranking"]).items():
+        out["teams"][n] |= row
     text = json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     page = (WEB / "template.html").read_text(encoding="utf-8").replace("__DATA__", text)
     (WEB / "index.html").write_text(page, encoding="utf-8")

@@ -3,7 +3,13 @@ name = "vct-oracle"
 version = "0.1.0"
 description = "ML bots that bet fake coins on pro Valorant matches"
 requires-python = ">=3.11"
-dependencies = ["pandas", "numpy", "scikit-learn", "lightgbm"]
+dependencies = [
+    "pandas",
+ "numpy",
+ "scikit-learn",
+ "lightgbm",
+ "pillow>=13.0.0",
+]
 
 [dependency-groups]
 dev = ["pytest"]

@@ -55,3 +55,38 @@ def test_why_puts_the_facts_together():
     rows = [{"made": "2026-12-08T10:00:00+00:00", "match": "7", "bot": "Champion", "team_a": "X", "p_a": "0.7"}]
     got = page.why(done, m, rows, Counter({"a1": 20}), {"A": ["a1", "a2"]})
     assert got == {"bots": [["Champion", 0.7]], "maps": [10, None], "known": [2, 0], "form": [[2, 2], [0, 2]], "h2h": [1, 0]}
+
+
+def test_teams_get_a_tag_and_a_logo_downloaded_once(tmp_path):
+    info = {"Alpha": {"id": 1, "acronym": "ALP", "image_url": "light", "dark_mode_image_url": "dark"},
+            "Beta": {"id": 2, "acronym": "BET", "image_url": "beta"}, "Gamma": {"id": 3, "acronym": None, "image_url": None}}
+    asked = []
+
+    def fetch(url, path):
+        asked.append(url)
+        if url == "beta":
+            return False  # the download failed
+        path.write_bytes(b"png")
+        return True
+
+    got = page.teams(info, {"Alpha", "Beta", "Gamma", "Delta"}, tmp_path / "logos", fetch)
+    assert got == {"Alpha": {"tag": "ALP", "logo": "logos/1.png"}, "Beta": {"tag": "BET"}, "Gamma": {"tag": ""}, "Delta": {"tag": ""}}
+    assert sorted(asked) == ["beta", "dark"]  # the dark-page version when there is one
+    asked.clear()
+    assert page.teams(info, {"Alpha"}, tmp_path / "logos", fetch)["Alpha"]["logo"] == "logos/1.png" and asked == []  # kept
+
+
+def test_profiles_give_each_team_its_five_rank_and_last_results():
+    day = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    games = lambda *s: [{"a": x, "b": y} for x, y in s]
+    done = [{"date": day + timedelta(days=i), "tournament": "Cup", "a": a, "b": b, "a_name": a.upper(), "b_name": b.upper(),
+             "a_won": w, "games": g} for i, (a, b, w, g) in enumerate([("x", "y", 1, games((13, 5), (13, 9))),
+                                                                       ("z", "x", 1, games((13, 2), (5, 13), (13, 11))),
+                                                                       ("y", "z", 0, [])])]
+    ranked = [{"team": "X", "p": 0.7, "five": ["a1", "a2"], "new": ["a2"]}]
+    got = page.profiles(done, {"X", "Y", "Q"}, {"y": ["b1"], "x": ["old"]}, ranked)
+    assert got["X"]["rank"] == 1 and got["X"]["five"] == ["a1", "a2"] and got["X"]["new"] == ["a2"]  # the ranking's five
+    assert [r[2:] for r in got["X"]["recent"]] == [["Z", 0, 1, 2], ["Y", 1, 2, 0]]  # newest first, from X's side
+    assert got["Y"]["five"] == ["b1"] and "rank" not in got["Y"] and got["Y"]["recent"][0][2:] == ["Z", 0, 0, 0]
+    assert got["Q"] == {"recent": [], "five": []}
+    assert page.maps_won({"games": games((13, 5), (3, 13), (13, 11))}) == [2, 1] and page.maps_won({"games": []}) is None
