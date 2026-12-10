@@ -96,6 +96,11 @@ ideas are tested, a few will look good by chance.
   little as today's form. It reads the score from GRID every 30 seconds.
 - **Web page** (`page.py`). Upcoming matches, a slider to bet fake coins against the bots, tournament odds and
   a "Strong pick" badge for 80% or more.
+- **Map simulator and game** (`web/arena.js`). Ten bots play a match round by round on Quarry, a made-up top-down
+  map: they stage, push a site, plant, retake and defuse. A team that aims better wins more rounds; I measured how
+  much over thousands of simulated rounds, so each team's aim can be set to give the bot's chance for the match.
+  In 400 simulated best-of-3s where the bot said 70%, the favourite won 75%. Sides are balanced (attack wins about
+  50% between equal teams). The same engine runs a small game where you play one of the five.
 
 ## What I learned and the limits
 

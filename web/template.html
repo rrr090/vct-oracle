@@ -15,6 +15,7 @@
   --display: "Bahnschrift", "DIN Alternate", "Barlow Condensed", "Arial Narrow", sans-serif;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 a { color: inherit; text-decoration: none; }
 p a, .link { color: var(--mint); }
@@ -296,13 +297,51 @@ kbd { font: 600 11px system-ui; border: 1px solid var(--line2); border-radius: 4
 
 footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 13px; color: var(--ink3); border-top: 1px solid var(--line); }
 
+/* simulator and game */
+.arena { padding: 14px; scroll-margin-top: 70px; }
+.aboard { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 12px; margin-bottom: 12px; }
+.ateam { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ateam.right { flex-direction: row-reverse; text-align: right; }
+.aname { display: flex; flex-direction: column; min-width: 0; }
+.aname b { font: 700 20px var(--display); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--mint); }
+.ateam.right .aname b { color: var(--red); }
+.awins { display: flex; gap: 4px; margin: 3px 0; } .ateam.right .awins { justify-content: flex-end; }
+.awins i { width: 10px; height: 10px; border-radius: 2px; background: var(--panel2); border: 1px solid var(--line2); }
+.awins i.on { background: var(--mint); border-color: var(--mint); } .ateam.right .awins i.on { background: var(--red); border-color: var(--red); }
+.aside { font: 700 11px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
+.amid { text-align: center; } .ascore { font: 700 40px/1 var(--display); } .asub { color: var(--ink2); font-size: 13px; margin-top: 4px; white-space: nowrap; }
+.asub.hot { color: #ffaa3c; }
+.astage { position: relative; display: flex; justify-content: center; }
+.astage canvas { display: block; border-radius: 8px; touch-action: none; }
+.abanner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); background: rgba(10,12,17,.9); border: 1px solid var(--line2); border-radius: 12px;
+  padding: 12px 20px; text-align: center; pointer-events: none; opacity: 0; transition: opacity .2s; max-width: 90%; }
+.abanner.on { opacity: 1; } .abanner b { display: block; font: 700 22px var(--display); text-transform: uppercase; letter-spacing: .03em; } .abanner span { color: var(--ink2); font-size: 14px; }
+.abar { margin: 12px 0; }
+.acols { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.aroster, .afeed { padding: 10px 12px; font-size: 14px; }
+.ahead { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); margin-bottom: 6px; }
+.arow { display: grid; grid-template-columns: 10px minmax(0,1fr) 36px 36px; gap: 8px; align-items: center; padding: 3px 0; }
+.arow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); } .aroster.b .dot { background: var(--red); }
+.arow.dead { color: var(--ink3); } .arow.dead .dot { background: var(--ink3); }
+.arow .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .arow .hp, .arow .k { text-align: right; color: var(--ink2); font-size: 13px; }
+.kf { padding: 3px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .kf .t0 { color: var(--mint); } .kf .t1 { color: var(--red); }
+.kf .x, .kf.none { color: var(--ink3); }
+.asetup { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; padding: 16px; margin-bottom: 16px; }
+.asetup label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink2); }
+.asetup .note { flex-basis: 100%; margin: 0; }
+.atouch { display: flex; align-items: center; gap: 12px; margin: 12px 0; user-select: none; -webkit-user-select: none; }
+.astick { width: 120px; height: 120px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line2); display: grid; place-items: center; touch-action: none; }
+.astick i { width: 48px; height: 48px; border-radius: 50%; background: var(--ink3); pointer-events: none; }
+.afire, .ause { min-width: 84px; min-height: 64px; font-size: 17px; touch-action: none; }
+
 @media (max-width: 1040px) and (min-width: 761px) {
   .topbar .in { gap: 16px; } .brand span { display: none; } nav a { padding: 0 9px; letter-spacing: .03em; } .finder input { width: 150px; }
+  nav .l { display: none; } nav .s { display: inline; }
 }
 @media (max-width: 760px) {
   .topbar { backdrop-filter: none; background: var(--bg); }  /* a filter would trap the fixed tab bar inside the top bar */
   .topbar .in { padding: 0 16px; height: 54px; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0;
     padding-bottom: env(safe-area-inset-bottom); background: rgba(14,17,24,.97); border-top: 1px solid var(--line); overflow: visible; }
   nav a { flex-direction: column; justify-content: center; gap: 3px; height: 60px; padding: 0; font: 600 11px var(--display); letter-spacing: .05em;
     border-bottom: 0; border-top: 2px solid transparent; }
@@ -331,6 +370,9 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 
   .stats { grid-template-columns: 1fr; } .stats > div { border-left: 0; border-top: 1px solid var(--line); } .stats > div:first-child { border-top: 0; }
   .thead { gap: 14px; } .thead .logo { --z: 64px !important; }
   input[type=search] { min-width: 0; width: 100%; }
+  .arena { padding: 8px; } .aboard { gap: 6px; } .aname b { font-size: 14px; } .ateam .logo { --z: 26px !important; } .ascore { font-size: 28px; }
+  .asub { font-size: 11px; white-space: normal; } .aside { font-size: 10px; }
+  .acols { grid-template-columns: 1fr 1fr; } .afeed { grid-column: 1 / -1; } .arow { grid-template-columns: 8px minmax(0,1fr) 30px 30px; gap: 5px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .chip.live::before { animation: none; } }
 </style>
@@ -342,6 +384,7 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 
     <a href="#/" data-r="matches"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="l">Matches</span><span class="s">Matches</span></a>
     <a href="#/tournaments" data-r="tournaments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5.5a2.5 2.5 0 0 0 2.8 3.9M16 6h2.5a2.5 2.5 0 0 1-2.8 3.9M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z"/></svg><span class="l">Tournaments</span><span class="s">Events</span></a>
     <a href="#/teams" data-r="teams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 2.8v5.7c0 4.6-3.2 7.9-7.5 9.5-4.3-1.6-7.5-4.9-7.5-9.5V5.8z"/></svg><span class="l">Teams</span><span class="s">Teams</span></a>
+    <a href="#/play" data-r="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 4 4v1.5a3 3 0 0 1-5.4 1.8L14.5 14h-5l-1.1 1.3A3 3 0 0 1 3 13.5V12a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M15.5 11.5h.01M17.5 13h.01"/></svg><span class="l">Play</span><span class="s">Play</span></a>
     <a href="#/picks" data-r="picks"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.3"/></svg><span class="l">My picks</span><span class="s">My picks</span></a>
     <a href="#/about" data-r="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.3"/></svg><span class="l">How it works</span><span class="s">About</span></a>
   </nav>
@@ -350,6 +393,7 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 
 <main id="app"></main>
 <div class="toast" id="toast" role="status" aria-live="polite"><span></span><button type="button">Undo</button></div>
 <footer id="foot"></footer>
+<script src="arena.js"></script>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 const D = JSON.parse(document.getElementById("data").textContent);
@@ -678,7 +722,7 @@ function matchPage(id) {
   const m = byId[id];
   if (!m) return [el("h1", "", "Match not found"), link("#/", "link", "Back to matches")];
   const page = [link("#/", "back", "‹ All matches"), hero(m, false), picker(m)];
-  if (!started(m)) { const a = el("div", "actions", calendarBtn(m)); a.style.cssText = "justify-content:center;margin-top:10px"; page.push(a); }
+  { const a = el("div", "actions", started(m) ? null : calendarBtn(m), link(`#/sim/${m.id}`, "star", over(m) ? "▶ Play it again with bots" : "▶ Watch bots play it out")); a.style.cssText = "justify-content:center;margin-top:10px"; page.push(a); }
   if (!over(m) && m.best_of > 1) page.push(el("h2", "", "Likely scores"), scoresBox(m),
     el("p", "note", "Worked out from the bot's chances, map by map. The brighter one is the most likely."));
   if (m.why && !over(m)) page.push(el("h2", "", "Why the bot thinks so"), reasons(m));
@@ -761,7 +805,8 @@ function faceoffPage(a, b) {
   const met = (TEAMS[a]?.recent || []).find(r => r[2] === b);
   const random = el("button", "btn ghost", "Random match-up"); random.type = "button";
   random.onclick = () => { const top = names.slice(0, 16), x = top[Math.floor(Math.random() * top.length)]; let y = x; while (y === x) y = top[Math.floor(Math.random() * top.length)]; go(x, y); };
-  const foot = el("div", "actions", met ? el("span", "note", `Last time they met (${short(met[0])}): ${met[3] ? a : b} won${met[4] + met[5] ? ` ${Math.max(met[4], met[5])}-${Math.min(met[4], met[5])}` : ""}.`) : null, el("span", "grow"), random);
+  const watch = link(`#/sim/vs/${encodeURIComponent(a)}/${encodeURIComponent(b)}`, "btn ghost", "▶ Watch them play");
+  const foot = el("div", "actions", met ? el("span", "note", `Last time they met (${short(met[0])}): ${met[3] ? a : b} won${met[4] + met[5] ? ` ${Math.max(met[4], met[5])}-${Math.min(met[4], met[5])}` : ""}.`) : null, el("span", "grow"), watch, random);
   foot.style.marginTop = "14px";
   page.push(card, foot, el("h2", "", "Recent results"), el("div", "cols",
     el("div", "", el("div", "day", link(teamHref(a), "", a)), recentList(a)), el("div", "", el("div", "day", link(teamHref(b), "", b)), recentList(b))));
@@ -973,6 +1018,8 @@ function aboutPage() {
     el("h2", "", "Face-off and following"),
     p("Face-off (under Teams) lets you put any two top-league teams against each other and see who the bot would back today. Follow a team from its page and the My teams button on Matches shows only their matches."),
     p("An upset is a match the bot's favourite lost when the bot gave it 65% or more. The small squares next to a team are its last results, oldest on the left: green is a win, red a loss. In the power ranking, ▲ and ▼ show how many places a team moved in the last week, often after a roster change."),
+    el("h2", "", "Simulator and Play"),
+    p("On any match page, Watch bots play it out plays the match on Quarry, a made-up map, with simple bots in each team's colours. Each team's aim is set so it wins a map as often as the bot expects, so the favourite usually wins, but not always: run it again and the story changes. Play puts you on a team: first to 7 rounds, with four bots on your side."),
     p("On a match page, Likely scores turns the bot's chance into the chance of each final score, like 2-0 or 2-1. Add to calendar saves the match to your calendar. To jump to any team, type in the search box at the top (or press /)."),
     el("p", "", "Want every detail, with all the tests? ", link("guide.html", "link", "Read the full guide"), "."))];
 }
@@ -1008,32 +1055,44 @@ function aboutPage() {
 })();
 
 // ---- router: #/, #/quick, #/match/<id>, #/tournaments, #/tournament/<n>[/chances|bracket|matches], #/teams, #/team/<name>,
-// #/faceoff[/<team>[/<team>]], #/picks, #/about ----
+// #/faceoff[/<team>[/<team>]], #/picks, #/about, #/sim/<id>, #/sim/vs/<team>/<team>, #/play ----
+function simRoute() {  // a match played out by bots: a real fixture, or any two ranked teams as a best of 3
+  const part = location.hash.split("/").map(decodeURIComponent);
+  if (part[2] === "vs") {
+    const R = D.ranking || [], names = R.map(t => t.team), [a, b] = [part[3], part[4]];
+    if (!names.includes(a) || !names.includes(b) || a === b) return [el("h1", "", "Teams not found"), link("#/faceoff", "link", "Back to Face-off")];
+    return ArenaPages.simPage({ a, b, p: R[names.indexOf(a)].vs[names.indexOf(b)], bestOf: 3, back: `#/faceoff/${encodeURIComponent(a)}/${encodeURIComponent(b)}`, backText: "‹ Face-off" });
+  }
+  const m = byId[part[2]];
+  if (!m) return [el("h1", "", "Match not found"), link("#/", "link", "Back to matches")];
+  return ArenaPages.simPage({ a: m.a, b: m.b, p: m.p, bestOf: m.best_of, back: `#/match/${m.id}`, backText: "‹ Back to the match" });
+}
+const playing = () => /^#\/(sim|play)\b/.test(location.hash);  // don't redraw these pages on a timer: it would stop the game
 let keys = null;  // the current page's keyboard shortcuts
 addEventListener("keydown", e => keys && keys(e));
 function render() {
   const [, page = "", arg = "", sub = ""] = location.hash.split("/");
   const route = { match: "matches", quick: "matches", tournament: "tournaments", tournaments: "tournaments", teams: "teams", team: "teams", faceoff: "teams",
-                  picks: "picks", about: "about" }[page] || "matches";
+                  picks: "picks", about: "about", sim: "matches", play: "play" }[page] || "matches";
   document.querySelectorAll("nav a").forEach(a => { a.classList.toggle("on", a.dataset.r === route); if (a.dataset.r === route) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   if (page !== "quick") state.quick = null;  // quick picks start over each time
   keys = null;
   const id = decodeURIComponent(arg);
   const view = page === "match" ? matchPage(id) : page === "quick" ? quickPage() : page === "tournaments" ? tournamentsPage() : page === "tournament" ? tournamentPage(+id, sub)
     : page === "teams" ? teamsPage() : page === "team" ? teamPage(id) : page === "faceoff" ? faceoffPage(id, decodeURIComponent(sub))
-    : page === "picks" ? picksPage() : page === "about" ? aboutPage() : matchesPage();
+    : page === "picks" ? picksPage() : page === "about" ? aboutPage() : page === "sim" ? simRoute() : page === "play" ? ArenaPages.playPage() : matchesPage();
   $("app").replaceChildren(...view);
-  const titles = { matches: "Matches", tournaments: "Tournaments", teams: "Teams", picks: "My picks", about: "How it works" };
+  const titles = { matches: "Matches", tournaments: "Tournaments", teams: "Teams", picks: "My picks", about: "How it works", play: "Play" };
   document.title = (page === "team" ? id : page === "match" && byId[id] ? `${byId[id].a} vs ${byId[id].b}` : page === "quick" ? "Quick picks"
-    : page === "faceoff" ? "Face-off" : titles[route]) + " · VCT Oracle";
+    : page === "faceoff" ? "Face-off" : page === "sim" ? "Simulator" : titles[route]) + " · VCT Oracle";
 }
 let at = location.hash.split("/").slice(0, 3).join("/");
 addEventListener("hashchange", () => {  // a new page starts at the top; switching a view within one does not
   render(); const now = location.hash.split("/").slice(0, 3).join("/"); if (now !== at) scrollTo(0, 0); at = now;
 });
 render();
-for (const m of M) { const t = Date.parse(m.starts) - Date.now(); if (t > 0 && t < 2 ** 31) setTimeout(render, t + 500); }
-setInterval(() => { if (!document.activeElement || document.activeElement === document.body) render(); }, 60e3);  // clocks; not while typing
+for (const m of M) { const t = Date.parse(m.starts) - Date.now(); if (t > 0 && t < 2 ** 31) setTimeout(() => playing() || render(), t + 500); }
+setInterval(() => { if (!playing() && (!document.activeElement || document.activeElement === document.body)) render(); }, 60e3);  // clocks; not while typing
 setInterval(() => document.querySelectorAll("[data-tick]").forEach(c => { const m = byId[c.dataset.tick]; if (m && !started(m)) c.textContent = status(m)[0]; }), 1000);
 $("foot").textContent = `Updated ${new Date(D.built).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. Just for fun: no money, no prizes. Schedules, rosters and logos come from PandaScore; rosters may miss a late signing.`;
 </script>
