@@ -392,6 +392,7 @@ const started = m => Date.now() >= Date.parse(m.starts);
 const winner = m => over(m) ? (m.won ? m.a : m.b) : null;
 const botPick = m => m.p > .5 ? m.a : m.p < .5 ? m.b : null;
 const favP = m => Math.max(m.p, 1 - m.p);
+const tossup = m => favP(m) < .56;  // too close to call: the bot only leans one way
 
 let picks = {};
 try { picks = JSON.parse(localStorage.getItem("picks")) || {}; } catch {}
@@ -431,9 +432,12 @@ function formDots(name, n = 5) {
   f.setAttribute("aria-label", `Last ${r.length} results: ${r.map(x => x[3] ? "win" : "loss").join(", ")}`);
   return f;
 }
-function tally(list, lead = "The bot") {  // "The bot got 5 of 7 right" for finished matches it picked
-  const done = list.filter(m => over(m) && botPick(m)), right = done.filter(m => botPick(m) === winner(m)).length;
-  return done.length ? el("div", "tally", el("span", "", lead + " got ", el("b", "", `${right} of ${done.length}`), " right" + (done.length > 1 ? ` (${pct(right / done.length)})` : "") + ".")) : null;
+function tally(list, lead = "The bot") {  // "The bot got 5 of 7 right, not counting 2 toss-ups" for finished matches
+  const done = list.filter(m => over(m) && botPick(m)), calls = done.filter(m => !tossup(m)), right = calls.filter(m => botPick(m) === winner(m)).length, coin = done.length - calls.length;
+  if (!done.length) return null;
+  const rest = coin ? `, not counting ${coin === 1 ? "1 toss-up" : coin + " toss-ups"}.` : ".";
+  return el("div", "tally", calls.length ? el("span", "", lead + " got ", el("b", "", `${right} of ${calls.length}`), " right" + (calls.length > 1 ? ` (${pct(right / calls.length)})` : "") + rest)
+    : el("span", "", lead + ` called ${coin === 1 ? "the only finished match" : "every finished match"} a toss-up.`));
 }
 const upset = m => over(m) && botPick(m) !== null && botPick(m) !== winner(m) && favP(m) >= .65;  // the bot's clear favourite lost
 const toPick = () => M.filter(m => !started(m) && !myPick(m));
@@ -460,7 +464,7 @@ function record() {
   return { you: mine.filter(m => myPick(m) === winner(m)).length, youOf: mine.length,
            bot: done.filter(m => botPick(m) === winner(m)).length, botOf: done.filter(botPick).length,
            botSame: mine.filter(m => botPick(m) === winner(m)).length, streak: streak(mine),
-           against: mine.filter(m => botPick(m) && myPick(m) !== botPick(m)).length, againstRight: mine.filter(m => botPick(m) && myPick(m) !== botPick(m) && myPick(m) === winner(m)).length };
+           against: mine.filter(m => botPick(m) && !tossup(m) && myPick(m) !== botPick(m)).length, againstRight: mine.filter(m => botPick(m) && !tossup(m) && myPick(m) !== botPick(m) && myPick(m) === winner(m)).length };
 }
 
 function status(m) {  // [text, chip class]
@@ -491,11 +495,11 @@ function row(m) {
   };
   let mid;
   if (done) {
-    const right = botPick(m) === winner(m), v = el("div", "ver", chip("Bot " + (right ? "✓" : "✗"), right ? "ok" : "bad"));
+    const right = botPick(m) === winner(m), v = el("div", "ver", tossup(m) ? chip("Toss-up") : chip("Bot " + (right ? "✓" : "✗"), right ? "ok" : "bad"));
     if (mine) v.append(chip("You " + (mine === winner(m) ? "✓" : "✗"), mine === winner(m) ? "ok" : "bad"));
     mid = el("div", "mid", el("div", "res", m.score ? `${m.score[0]} : ${m.score[1]}` : (m.won ? "W : L" : "L : W")), v, upset(m) ? chip("Upset", "upset") : null);
   } else {
-    mid = el("div", "mid", "Bot", botbar(m), m.strong ? chip("Strong pick", "mint") : null);
+    mid = el("div", "mid", "Bot", botbar(m), m.strong ? chip("Strong pick", "mint") : tossup(m) ? chip("Toss-up") : null);
   }
   const go = link(`#/match/${m.id}`, "go", "›"); go.setAttribute("aria-label", `Open ${m.a} vs ${m.b}`);
   r.append(when, side(m.a, false), mid, side(m.b, true), go);
@@ -524,7 +528,7 @@ function hero(m, asLink) {
   c.append(el("div", "meta", el("span", "", el("span", "tag", tag), [event(m.event), m.round, `Best of ${m.best_of}`].filter(Boolean).join(" · ")), clock));
   const side = (name, right) => {
     const chips = el("div", "chips");
-    if (!done && botPick(m) === name) chips.append(chip(m.strong ? "Strong pick" : "Bot's pick", m.strong ? "strong" : "mint"));
+    if (!done && !tossup(m) && botPick(m) === name) chips.append(chip(m.strong ? "Strong pick" : "Bot's pick", m.strong ? "strong" : "mint"));
     if (done && winner(m) === name) chips.append(chip("Winner", "mint"));
     if (done && winner(m) === name && upset(m)) chips.append(chip("Upset", "upset"));
     if (mine === name) chips.append(chip("Your pick"));
@@ -532,8 +536,9 @@ function hero(m, asLink) {
     return el("div", "side" + (right ? " right" : ""), logo(name, 84), el("div", "", n, chips));
   };
   c.append(el("div", "face", side(m.a, false), done && m.score ? el("div", "score", `${m.score[0]} : ${m.score[1]}`) : el("span", "vs", "vs"), side(m.b, true)));
-  c.append(el("div", "botline", done ? `Before the match the bot gave ${botPick(m)} ${pct(favP(m))}: ${botPick(m) === winner(m) ? "it was right" : upset(m) ? "an upset" : "it was wrong"}.`
-    : "The bot's chances"), botbar(m));
+  c.append(el("div", "botline", done ? (tossup(m) ? `Before the match the bot called it a toss-up: it only leaned ${botPick(m) || m.a} ${pct(favP(m))}, and ${botPick(m) === winner(m) ? "it went that way" : "it went the other way"}.`
+      : `Before the match the bot gave ${botPick(m)} ${pct(favP(m))}: ${botPick(m) === winner(m) ? "it was right" : upset(m) ? "an upset" : "it was wrong"}.`)
+    : tossup(m) ? "Toss-up: the bot can't split them" : "The bot's chances"), botbar(m));
   return c;
 }
 function picker(m) {
@@ -562,7 +567,7 @@ function reasons(m) {  // the bot's facts in plain sentences
   if (w.maps[i] !== null && w.maps[j] !== null)
     say(`Experience: ${poss(fav)} players have played about ${w.maps[i]} pro maps each, ${poss(other)} about ${w.maps[j]}.`);
   if (m.strong) say(`Strong pick: the bot gives ${fav} 80% or more. Picks this sure were right about 84% of the time when we tested the bot.`);
-  else if (favP(m) < .56) say("This one is close to a coin flip.");
+  else if (tossup(m)) say(`Toss-up: the bot only leans ${fav}, and it doesn't count this one as a pick. Matches this close go either way.`);
   return ul;
 }
 // likely scores: find the chance per map that gives the bot's chance for the series, then count the ways each score happens
@@ -714,6 +719,7 @@ function quickPage() {
   const last = q.i === q.ids.length - 1, nextBtn = el("button", "btn", last ? "Finish" : "Next match ›"); nextBtn.type = "button"; nextBtn.onclick = next;
   if (mine) {
     const bot = botPick(m), say = !bot ? "The bot can't split them: it's 50-50."
+      : tossup(m) ? `The bot calls this a toss-up: it only leans ${bot}, ${pct(favP(m))}.`
       : bot === mine ? `You agree with the bot: it picks ${bot} too.` : `You went against the bot: it picks ${bot}.`;
     card.append(el("div", "reveal", el("p", "", say), el("div", "botline", "The bot's chances"), botbar(m), el("div", "actions", nextBtn)));
   } else {
@@ -953,6 +959,7 @@ function aboutPage() {
     el("h2", "", "How the bot predicts"),
     p("It has studied about 25,000 pro matches since 2021: who won, by how much, which players played and how experienced they are. Three different models each give every team a chance to win, and the bot combines them."),
     p("Before a match, the bot gives each team a chance, like 59% against 41%. The team with more is the bot's pick."),
+    p("When neither team gets 56% or more, the bot calls the match a toss-up. It still leans one way, but it doesn't count that as a pick: the bot's record on Results and on tournament pages leaves toss-ups out. On My picks, where you play against it, its lean still counts, since you have to pick those matches too."),
     el("h2", "", "How good it is"),
     el("div", "facts3", fact("63.5%", "of 2026 top-league matches picked right, on a season the bot had never seen"),
       fact("~84%", "right when the bot is very sure (80% or more), in the 2026 qualifiers. These are strong picks."),
