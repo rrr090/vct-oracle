@@ -79,6 +79,8 @@ Many ideas did not work:
 | Momentum, win streaks, rest days, LAN, playoffs | No change, LAN worse |
 | Whole-History Rating | As good as the Solver, but slower |
 | Training on the GPU | Nearly 3 times slower |
+| Qualifiers: trust a team's old rating less after a roster change or a break of 45+ days | About 0.001 better, within luck; worse in the 2025-26 offseason |
+| Qualifiers: a separate, less sure scale for October to January | Better in 2024-25, worse in 2025-26 and 2026-27 |
 
 I list these because a reader can only judge the gains if they know how many ideas were tried. When many
 ideas are tested, a few will look good by chance.
