@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VCT Oracle</title>
+<meta name="theme-color" content="#0a0c11">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0c11'/%3E%3Crect x='9' y='9' width='14' height='14' rx='2.5' fill='%233ee6b0' transform='rotate(45 16 16)'/%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: dark;
@@ -131,6 +133,25 @@ div.tm { cursor: default; }
 .mid .chip { margin-top: 4px; }
 .go { color: var(--ink3); font-size: 22px; text-align: center; border-radius: 6px; line-height: 36px; }
 .go:hover { color: var(--ink); background: var(--panel2); }
+
+/* form: last results as small squares, oldest first */
+.form { display: inline-flex; gap: 3px; vertical-align: middle; }
+.form i { width: 8px; height: 8px; border-radius: 2px; background: var(--red); opacity: .85; }
+.form i.w { background: var(--mint); }
+.tc .form { margin-top: 2px; }
+.thead .form { margin-left: 10px; }
+.thead .form i { width: 10px; height: 10px; }
+
+/* a short message after a pick, with Undo */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: .2s;
+  display: flex; align-items: center; gap: 14px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px;
+  padding: 10px 12px 10px 16px; box-shadow: 0 12px 32px rgba(0,0,0,.5); z-index: 40; white-space: nowrap; }
+.toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.toast button { background: none; border: 0; color: var(--mint); font-weight: 700; cursor: pointer; padding: 4px 6px; }
+
+/* the bot's record above a list */
+.tally { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink2); font-size: 14px; margin: 4px 0 -8px; }
+.tally b { color: var(--ink); }
 
 /* likely scores */
 .scores { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
@@ -277,6 +298,7 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 
   body { padding-bottom: 64px; }
   .head h1 { font-size: 30px; }
   .scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .toast { bottom: 76px; }
   .finder input { width: 150px; } .found { width: min(300px, calc(100vw - 24px)); }
   .fo select { font-size: 18px; } .fo .side.right select { margin-left: 0; } .face > .swap { justify-self: center; }
   .row { grid-template-columns: minmax(0,1fr) 104px minmax(0,1fr) 22px; padding: 10px; gap: 6px; }
@@ -313,6 +335,7 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 
   <div class="finder"><input type="search" id="find" placeholder="Search teams  /" aria-label="Search teams" autocomplete="off"><div class="found" id="found" hidden></div></div>
 </div></header>
 <main id="app"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"><span></span><button type="button">Undo</button></div>
 <footer id="foot"></footer>
 <script id="data" type="application/json">__DATA__</script>
 <script>
@@ -373,9 +396,31 @@ const save = () => { try { localStorage.setItem("picks", JSON.stringify(picks));
 const myPick = m => { const x = picks[m.id]; return x && x.made < Date.parse(m.starts) && (x.team === m.a || x.team === m.b) ? x.team : null; };
 function setPick(m, team) {
   if (started(m)) return render();
-  if (picks[m.id] && picks[m.id].team === team) delete picks[m.id];  // tap again to take it back
+  const before = picks[m.id];
+  if (before && before.team === team) delete picks[m.id];  // tap again to take it back
   else picks[m.id] = { team, made: Date.now() };
   save(); render();
+  if (!location.hash.startsWith("#/quick"))  // quick picks shows its own answer
+    toast(picks[m.id] ? `You picked ${team} to win` : "Pick removed", () => { if (before) picks[m.id] = before; else delete picks[m.id]; save(); render(); });
+}
+let toastTimer = 0;
+function toast(text, undo) {
+  const t = $("toast"), [msg, btn] = t.children;
+  msg.textContent = text; btn.hidden = !undo;
+  btn.onclick = () => { t.classList.remove("show"); if (undo) undo(); };
+  t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4000);
+}
+function formDots(name, n = 5) {
+  const r = ((TEAMS[name] || {}).recent || []).slice(0, n).reverse();
+  if (!r.length) return null;
+  const f = el("span", "form", ...r.map(x => { const i = el("i", x[3] ? "w" : ""); return i; }));
+  f.title = `Last ${r.length}, oldest first: ` + r.map(x => (x[3] ? "W" : "L") + " vs " + x[2]).join(", ");
+  f.setAttribute("aria-label", `Last ${r.length} results: ${r.map(x => x[3] ? "win" : "loss").join(", ")}`);
+  return f;
+}
+function tally(list, lead = "The bot") {  // "The bot got 5 of 7 right" for finished matches it picked
+  const done = list.filter(m => over(m) && botPick(m)), right = done.filter(m => botPick(m) === winner(m)).length;
+  return done.length ? el("div", "tally", el("span", "", lead + " got ", el("b", "", `${right} of ${done.length}`), " right" + (done.length > 1 ? ` (${pct(right / done.length)})` : "") + ".")) : null;
 }
 const upset = m => over(m) && botPick(m) !== null && botPick(m) !== winner(m) && favP(m) >= .65;  // the bot's clear favourite lost
 const toPick = () => M.filter(m => !started(m) && !myPick(m));
@@ -401,7 +446,8 @@ function record() {
   const done = M.filter(over), mine = done.filter(myPick);
   return { you: mine.filter(m => myPick(m) === winner(m)).length, youOf: mine.length,
            bot: done.filter(m => botPick(m) === winner(m)).length, botOf: done.filter(botPick).length,
-           botSame: mine.filter(m => botPick(m) === winner(m)).length, streak: streak(mine) };
+           botSame: mine.filter(m => botPick(m) === winner(m)).length, streak: streak(mine),
+           against: mine.filter(m => botPick(m) && myPick(m) !== botPick(m)).length, againstRight: mine.filter(m => botPick(m) && myPick(m) !== botPick(m) && myPick(m) === winner(m)).length };
 }
 
 function status(m) {  // [text, chip class]
@@ -577,7 +623,7 @@ function matchesPage() {
   const draw = () => {
     const want = M.filter(m => (state.view === "results") === over(m) && (!state.event || m.event === state.event) && (!state.mine || mineToo(m))
       && (!state.q || (m.a + " " + m.b).toLowerCase().includes(state.q.toLowerCase())));
-    list.replaceChildren(...(want.length ? byDay(want, state.view === "results")
+    list.replaceChildren(...(want.length ? [state.view === "results" ? tally(want) : null, ...byDay(want, state.view === "results")].filter(Boolean)
       : [el("div", "panel empty", state.mine ? `No ${state.view === "results" ? "results" : "upcoming matches"} for the teams you follow.`
         : state.view === "results" ? "No results yet." : "No upcoming matches with both teams known yet.")]));
   };
@@ -753,6 +799,8 @@ function tournamentPage(i, want) {
   if (!groups && e.slots && e.slots.length) views.push(["bracket", "Bracket"]);
   const games = M.filter(m => e.event.startsWith(m.event));
   if (games.length) views.push(["matches", "Matches"]);
+  const told = tally(games, "So far in this tournament, the bot");
+  if (told) { told.style.margin = "-8px 0 18px"; page.push(told); }
   const view = views.some(v => v[0] === want) ? want : "chances";
   page.push(el("div", "controls", seg(views, view, v => { location.hash = `#/tournament/${i}/${v}`; })));
   if (view === "bracket") {
@@ -790,7 +838,7 @@ function teamsPage() {
     const want = list.filter(([n]) => !state.tq || n.toLowerCase().includes(state.tq.toLowerCase()));
     const star = n => { if (!following(n)) return null; const s = el("span", "fol", "★"); s.title = "You follow this team"; return s; };
     grid.replaceChildren(...want.map(([n, t]) => link(teamHref(n), "panel tc", t.rank ? el("span", "rk" + (t.rank <= 3 ? " top" : ""), `#${t.rank}`) : null, star(n),
-      logo(n, 56), el("b", "", n), el("small", "", t.rank ? `Wins ${pct(t.p)} vs top teams` : (t.recent[0] ? event(t.recent[0][1]) : "")))));
+      logo(n, 56), el("b", "", n), el("small", "", t.rank ? `Wins ${pct(t.p)} vs top teams` : (t.recent[0] ? event(t.recent[0][1]) : "")), formDots(n))));
     if (!want.length) grid.append(el("div", "panel empty", "No team found."));
   };
   page.push(el("div", "controls", teamTabs(state.teams), el("span", "grow"),
@@ -806,7 +854,7 @@ function teamPage(name) {
   const sub = [t.tag, t.rank ? `#${t.rank} in the power ranking` : null].filter(Boolean).join(" · ");
   const acts = el("div", "actions", followBtn(name), t.rank ? link(`#/faceoff/${encodeURIComponent(name)}`, "star", "Face-off ›") : null);
   acts.style.marginTop = "12px";
-  page.push(el("div", "thead", logo(name, 96), el("div", "", el("h1", "", name), el("div", "sub", sub), acts)));
+  page.push(el("div", "thead", logo(name, 96), el("div", "", el("h1", "", name), el("div", "sub", sub, formDots(name, 10)), acts)));
   const r = t.recent || [], wins = r.filter(x => x[3]).length;
   const stat = (v, label) => el("div", "", el("b", "", v), el("span", "", label));
   const won = r.reduce((a, x) => a + x[4], 0), played = r.reduce((a, x) => a + x[4] + x[5], 0);
@@ -829,7 +877,8 @@ function picksPage() {
   page.push(el("div", "panel board", side("you", "You", s.you, s.youOf, s.streak), el("span", "vs", "vs"), side("", "The bot", s.bot, s.botOf)));
   const todo = toPick().length;
   if (s.youOf || todo) {
-    const lead = s.youOf ? `On the same ${s.youOf} match${s.youOf > 1 ? "es" : ""} you picked, the bot got ${s.botSame} right.` : null;
+    const lead = s.youOf ? `On the same ${s.youOf} match${s.youOf > 1 ? "es" : ""} you picked, the bot got ${s.botSame} right.`
+      + (s.against ? ` You went against the bot ${s.against === 1 ? "once" : s.against + " times"} and were right ${s.againstRight === 1 ? "once" : s.againstRight + " times"}.` : "") : null;
     const share = s.youOf ? el("button", "btn ghost", "Copy my score") : null;
     if (share) {
       share.type = "button";
@@ -876,7 +925,7 @@ function aboutPage() {
     p("Quick picks shows the upcoming matches one at a time and hides the bot's pick until you've made yours, so you're not just copying it."),
     el("h2", "", "Face-off and following"),
     p("Face-off (under Teams) lets you put any two top-league teams against each other and see who the bot would back today. Follow a team from its page and the My teams button on Matches shows only their matches."),
-    p("An upset is a match the bot's favourite lost when the bot gave it 65% or more."),
+    p("An upset is a match the bot's favourite lost when the bot gave it 65% or more. The small squares next to a team are its last results, oldest on the left: green is a win, red a loss."),
     p("On a match page, Likely scores turns the bot's chance into the chance of each final score, like 2-0 or 2-1. Add to calendar saves the match to your calendar. To jump to any team, type in the search box at the top (or press /)."),
     el("p", "", "Want every detail, with all the tests? ", link("guide.html", "link", "Read the full guide"), "."))];
 }
