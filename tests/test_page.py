@@ -96,3 +96,11 @@ def test_versus_gives_each_team_its_chance_against_every_other_in_order():
     chance = {("a", "b"): 0.7, ("a", "c"): 0.6, ("b", "c"): 0.45}  # only one way round, as the ranking plays each pair once
     got = page.versus(["c", "a", "b"], chance)
     assert got == {"c": [None, 0.4, 0.55], "a": [0.6, None, 0.7], "b": [0.45, 0.3, None]}
+
+
+def test_rank_moves_compare_with_the_newest_ranking_a_week_old_or_else_the_oldest():
+    history = {"2026-12-01": ["A", "B", "C"], "2026-12-02": ["B", "A", "C"], "2026-12-09": ["C", "B", "A"]}
+    moves, since = page.rank_moves(["A", "C", "D", "B"], history, "2026-12-10")
+    assert since == "2026-12-02" and moves == {"A": 1, "C": 1, "D": None, "B": -3}  # D is new; positive means up
+    assert page.rank_moves(["A", "B"], {"2026-12-08": ["B", "A"]}, "2026-12-10") == ({"A": 1, "B": -1}, "2026-12-08")  # only a newer one
+    assert page.rank_moves(["A"], {"2026-12-10": ["A"]}, "2026-12-10") == ({}, None)  # nothing from an earlier day

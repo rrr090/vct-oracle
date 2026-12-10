@@ -153,6 +153,28 @@ def versus(order, chance):
 
 
 
+def rank_moves(names, history, today, days=7):
+    """Places each team moved in the power ranking (positive = up, None = new to it) since the newest ranking at least
+    `days` old, or else the oldest one from an earlier day. history: {"YYYY-MM-DD": [names, best first]}."""
+    earlier = sorted(d for d in history if d < today)
+    if not earlier:
+        return {}, None
+    week = (datetime.fromisoformat(today) - timedelta(days=days)).date().isoformat()
+    since = max([d for d in earlier if d <= week], default=earlier[0])
+    old = {n: i for i, n in enumerate(history[since])}
+    return {n: old[n] - i if n in old else None for i, n in enumerate(names)}, since
+
+
+def remember_ranking(names, path=Path(__file__).parent / "data" / "rankings.json", keep=60):
+    """Save today's ranking next to the earlier ones (one per day, the last 60 days) and return the moves."""
+    history = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    today = datetime.now(timezone.utc).date().isoformat()
+    moves = rank_moves(names, history, today)
+    history[today] = names
+    path.write_text(json.dumps({d: history[d] for d in sorted(history)[-keep:]}, ensure_ascii=False), encoding="utf-8")
+    return moves
+
+
 def team_info(db):
     """{team name: PandaScore team} as the newest match gives it: id, acronym and logo addresses."""
     out = {}
@@ -210,6 +232,11 @@ if __name__ == "__main__":
             m["why"] = why(done, info[m["id"]], rows, maps, five)
     out = {"built": datetime.now(timezone.utc).isoformat(timespec="seconds"), "matches": shown, "strong": strong_score(shown),
            "ranking": ranking(done, db), "odds": sim.odds(done, upcoming, db)}
+    moves, since = remember_ranking([t["team"] for t in out["ranking"]])
+    out["moves_since"] = since
+    for t in out["ranking"]:
+        if since:
+            t["move"] = moves[t["team"]]
     names = {n for m in shown for n in (m["a"], m["b"])} | {t["team"] for t in out["ranking"]}
     names |= {t["team"] for e in out["odds"] for t in e["teams"]}
     names |= {n for e in out["odds"] for s in e.get("slots", []) for n in s["known"] + [t[0] for t in s["teams"]]}

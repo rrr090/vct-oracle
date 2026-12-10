@@ -153,6 +153,18 @@ div.tm { cursor: default; }
 .tally { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink2); font-size: 14px; margin: 4px 0 -8px; }
 .tally b { color: var(--ink); }
 
+/* day picker */
+.days { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 4px 0 -6px; padding-bottom: 2px; }
+.days button { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; color: var(--ink2); cursor: pointer; font-weight: 600; white-space: nowrap; }
+.days button:hover { color: var(--ink); }
+.days button[aria-pressed=true] { background: var(--mint-dim); border-color: var(--mint); color: var(--mint); }
+.days small { margin-left: 6px; color: var(--ink3); font-weight: 600; }
+.days button[aria-pressed=true] small { color: var(--mint); }
+
+/* power ranking moves */
+.mv { font: 700 12px var(--display); margin-left: 5px; letter-spacing: .02em; }
+.mv.up { color: var(--mint); } .mv.down { color: var(--red); } .mv.new { color: var(--ink2); }
+
 /* likely scores */
 .scores { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
 .scores .sc { padding: 10px 14px; text-align: center; }
@@ -217,6 +229,7 @@ div.tm { cursor: default; }
 .bk .lab { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--ink3); margin-top: 6px; }
 .m { position: relative; width: 176px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 8px; padding: 5px 9px 7px; font-size: 13px; line-height: 1.6; }
 .m.final { border-color: var(--mint); }
+a.m:hover { border-color: var(--mint); background: var(--hover); }
 .m .hd { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--ink3); white-space: nowrap; }
 .m .t { display: flex; align-items: center; gap: 7px; }
 .m .t span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -488,6 +501,9 @@ function row(m) {
   r.append(when, side(m.a, false), mid, side(m.b, true), go);
   return r;
 }
+const dayKey = s => { const d = new Date(s); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const dayChip = key => { const n = dayName(key + "T12:00:00"); return ["Today", "Tomorrow", "Yesterday"].includes(n) ? n
+  : new Date(key + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); };
 function byDay(list, newestFirst) {
   const out = [], sorted = [...list].sort((x, y) => newestFirst ? y.starts.localeCompare(x.starts) : x.starts.localeCompare(y.starts));
   let last = null, box = null;
@@ -597,7 +613,7 @@ function recentList(name, n = 6) {
 }
 
 // ---- pages ----
-const state = { view: "upcoming", event: "", q: "", teams: "ranked", tq: "", mine: false, quick: null };
+const state = { view: "upcoming", event: "", q: "", teams: "ranked", tq: "", mine: false, quick: null, day: "" };
 const seg = (options, value, onPick) => {
   const s = el("div", "seg");
   for (const [v, label] of options) { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", v === value); b.onclick = () => onPick(v); s.append(b); }
@@ -621,9 +637,23 @@ function matchesPage() {
   pickEvent.value = state.event; pickEvent.onchange = () => { state.event = pickEvent.value; render(); };
   const list = el("div");
   const draw = () => {
-    const want = M.filter(m => (state.view === "results") === over(m) && (!state.event || m.event === state.event) && (!state.mine || mineToo(m))
+    const all = M.filter(m => (state.view === "results") === over(m) && (!state.event || m.event === state.event) && (!state.mine || mineToo(m))
       && (!state.q || (m.a + " " + m.b).toLowerCase().includes(state.q.toLowerCase())));
-    list.replaceChildren(...(want.length ? [state.view === "results" ? tally(want) : null, ...byDay(want, state.view === "results")].filter(Boolean)
+    const days = [...new Set(all.map(m => dayKey(m.starts)))].sort();
+    if (state.view === "results") days.reverse();
+    if (!days.includes(state.day)) state.day = "";
+    const want = all.filter(m => !state.day || dayKey(m.starts) === state.day);
+    let strip = null;
+    if (days.length > 2) {  // one chip per day, for busy weeks
+      strip = el("div", "days");
+      for (const d of ["", ...days]) {
+        const n = d ? all.filter(m => dayKey(m.starts) === d).length : all.length;
+        const b = el("button", "", d ? dayChip(d) : "All days", el("small", "", n)); b.type = "button";
+        b.setAttribute("aria-pressed", state.day === d); b.onclick = () => { state.day = d; draw(); };
+        strip.append(b);
+      }
+    }
+    list.replaceChildren(...(want.length ? [strip, state.view === "results" ? tally(want) : null, ...byDay(want, state.view === "results")].filter(Boolean)
       : [el("div", "panel empty", state.mine ? `No ${state.view === "results" ? "results" : "upcoming matches"} for the teams you follow.`
         : state.view === "results" ? "No results yet." : "No upcoming matches with both teams known yet.")]));
   };
@@ -767,7 +797,7 @@ function bracket(slots) {  // real teams and scores only; lines from each match 
       cells[key] = el("div", "col");
       if (s.side === "final") place(cells[key], s.col, 1, lower ? 4 : 2); else place(cells[key], s.col, s.side === "lower" ? 4 : 2);
     }
-    const m = el("div", "m" + (s.side === "final" ? " final" : ""));
+    const m = byId[s.id] ? link(`#/match/${s.id}`, "m" + (s.side === "final" ? " final" : "")) : el("div", "m" + (s.side === "final" ? " final" : ""));
     m.append(el("div", "hd", el("span", "", s.round || "Match"), el("span", "", s.status === "finished" ? "Final" : s.status === "running" ? "Live" : s.starts ? short(s.starts) : "")));
     if (s.winner) m.append(line(s.winner, s.score[0], "w"), line(s.known.find(t => t !== s.winner), s.score[1], "l"));
     else if (s.known.length === 2) {
@@ -824,20 +854,30 @@ function tournamentPage(i, want) {
   return page;
 }
 
-const teamTabs = on => seg([["ranked", "Power ranking"], ["all", "All teams"], ["faceoff", "Face-off"]], on, v => {
+const MOVE = Object.fromEntries((D.ranking || []).filter(t => "move" in t).map(t => [t.team, t.move]));
+function moveTag(n) {  // places up or down in the power ranking since D.moves_since
+  if (!(n in MOVE) || MOVE[n] === 0) return null;
+  const v = MOVE[n], t = el("span", "mv " + (v === null ? "new" : v > 0 ? "up" : "down"), v === null ? "New" : (v > 0 ? "▲" : "▼") + Math.abs(v));
+  t.title = v === null ? `New in the ranking since ${short(D.moves_since)}` : `${v > 0 ? "Up" : "Down"} ${Math.abs(v)} since ${short(D.moves_since)}`;
+  return t;
+}
+const teamTabs = on => seg([["ranked", "Power ranking"], ["all", "All teams"], ...(follow.length ? [["following", "Following"]] : []), ["faceoff", "Face-off"]], on, v => {
   if (v === "faceoff") location.hash = "#/faceoff"; else { state.teams = v; if (location.hash === "#/teams") render(); else location.hash = "#/teams"; }
 });
 function teamsPage() {
   const ranked = Object.entries(TEAMS).filter(([, t]) => t.rank).sort((x, y) => x[1].rank - y[1].rank);
+  if (state.teams === "following" && !follow.length) state.teams = "ranked";
   const page = [el("h1", "", "Teams"), el("p", "lead", state.teams === "ranked"
     ? "The bot's power ranking of the top-league teams for 2027, with today's rosters: how often each would beat the others."
-    : "Every team on this site, A to Z.")];
+      + (D.moves_since ? ` Arrows show how far a team moved since ${short(D.moves_since)}.` : "")
+    : state.teams === "following" ? "The teams you follow. Tap ☆ Follow on any team's page to add one." : "Every team on this site, A to Z.")];
   const grid = el("div", "teamgrid");
   const draw = () => {
-    const list = state.teams === "ranked" ? ranked : Object.entries(TEAMS).sort((x, y) => x[0].localeCompare(y[0]));
+    const list = state.teams === "ranked" ? ranked : Object.entries(TEAMS).filter(([n]) => state.teams !== "following" || following(n))
+      .sort((x, y) => (state.teams === "following" ? (x[1].rank || 999) - (y[1].rank || 999) : 0) || x[0].localeCompare(y[0]));
     const want = list.filter(([n]) => !state.tq || n.toLowerCase().includes(state.tq.toLowerCase()));
     const star = n => { if (!following(n)) return null; const s = el("span", "fol", "★"); s.title = "You follow this team"; return s; };
-    grid.replaceChildren(...want.map(([n, t]) => link(teamHref(n), "panel tc", t.rank ? el("span", "rk" + (t.rank <= 3 ? " top" : ""), `#${t.rank}`) : null, star(n),
+    grid.replaceChildren(...want.map(([n, t]) => link(teamHref(n), "panel tc", t.rank ? el("span", "rk" + (t.rank <= 3 ? " top" : ""), `#${t.rank}`, moveTag(n)) : null, star(n),
       logo(n, 56), el("b", "", n), el("small", "", t.rank ? `Wins ${pct(t.p)} vs top teams` : (t.recent[0] ? event(t.recent[0][1]) : "")), formDots(n))));
     if (!want.length) grid.append(el("div", "panel empty", "No team found."));
   };
@@ -851,7 +891,7 @@ function teamPage(name) {
   const t = TEAMS[name];
   if (!t) return [el("h1", "", "Team not found"), link("#/teams", "link", "Back to teams")];
   const page = [link("#/teams", "back", "‹ All teams")];
-  const sub = [t.tag, t.rank ? `#${t.rank} in the power ranking` : null].filter(Boolean).join(" · ");
+  const mv = MOVE[name], sub = [t.tag, t.rank ? `#${t.rank} in the power ranking` + (mv ? ` (${mv > 0 ? "up" : "down"} ${Math.abs(mv)} since ${short(D.moves_since)})` : mv === null ? ` (new since ${short(D.moves_since)})` : "") : null].filter(Boolean).join(" · ");
   const acts = el("div", "actions", followBtn(name), t.rank ? link(`#/faceoff/${encodeURIComponent(name)}`, "star", "Face-off ›") : null);
   acts.style.marginTop = "12px";
   page.push(el("div", "thead", logo(name, 96), el("div", "", el("h1", "", name), el("div", "sub", sub, formDots(name, 10)), acts)));
@@ -925,7 +965,7 @@ function aboutPage() {
     p("Quick picks shows the upcoming matches one at a time and hides the bot's pick until you've made yours, so you're not just copying it."),
     el("h2", "", "Face-off and following"),
     p("Face-off (under Teams) lets you put any two top-league teams against each other and see who the bot would back today. Follow a team from its page and the My teams button on Matches shows only their matches."),
-    p("An upset is a match the bot's favourite lost when the bot gave it 65% or more. The small squares next to a team are its last results, oldest on the left: green is a win, red a loss."),
+    p("An upset is a match the bot's favourite lost when the bot gave it 65% or more. The small squares next to a team are its last results, oldest on the left: green is a win, red a loss. In the power ranking, ▲ and ▼ show how many places a team moved in the last week, often after a roster change."),
     p("On a match page, Likely scores turns the bot's chance into the chance of each final score, like 2-0 or 2-1. Add to calendar saves the match to your calendar. To jump to any team, type in the search box at the top (or press /)."),
     el("p", "", "Want every detail, with all the tests? ", link("guide.html", "link", "Read the full guide"), "."))];
 }
