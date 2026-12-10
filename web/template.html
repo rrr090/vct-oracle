@@ -132,6 +132,25 @@ div.tm { cursor: default; }
 .go { color: var(--ink3); font-size: 22px; text-align: center; border-radius: 6px; line-height: 36px; }
 .go:hover { color: var(--ink); background: var(--panel2); }
 
+/* likely scores */
+.scores { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
+.scores .sc { padding: 10px 14px; text-align: center; }
+.scores .sc .who { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--ink2); }
+.scores .sc .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scores .sc b { display: block; font: 700 26px/1.3 var(--display); }
+.scores .sc .num { font-size: 13px; color: var(--ink2); }
+.scores .sc.top { border-color: var(--mint); background: var(--mint-dim); } .scores .sc.top .num { color: var(--mint); }
+
+/* team search in the top bar */
+.finder { position: relative; margin-left: auto; }
+.finder input { width: 210px; padding: 7px 12px; }
+.found { position: absolute; right: 0; top: calc(100% + 6px); width: 280px; background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; padding: 4px; box-shadow: 0 12px 32px rgba(0,0,0,.5); z-index: 30; }
+.found a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; }
+.found a span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.found a small { color: var(--ink3); }
+.found a.on, .found a:hover { background: var(--panel2); }
+.found .none { padding: 10px; color: var(--ink2); font-size: 14px; }
+
 /* why */
 .why { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .why li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
@@ -243,6 +262,9 @@ kbd { font: 600 11px system-ui; border: 1px solid var(--line2); border-radius: 4
 
 footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 13px; color: var(--ink3); border-top: 1px solid var(--line); }
 
+@media (max-width: 1040px) and (min-width: 761px) {
+  .topbar .in { gap: 16px; } .brand span { display: none; } nav a { padding: 0 9px; letter-spacing: .03em; } .finder input { width: 150px; }
+}
 @media (max-width: 760px) {
   .topbar { backdrop-filter: none; background: var(--bg); }  /* a filter would trap the fixed tab bar inside the top bar */
   .topbar .in { padding: 0 16px; height: 54px; }
@@ -254,6 +276,8 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 
   nav svg { display: block; } nav .l { display: none; } nav .s { display: inline; }
   body { padding-bottom: 64px; }
   .head h1 { font-size: 30px; }
+  .scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .finder input { width: 150px; } .found { width: min(300px, calc(100vw - 24px)); }
   .fo select { font-size: 18px; } .fo .side.right select { margin-left: 0; } .face > .swap { justify-self: center; }
   .row { grid-template-columns: minmax(0,1fr) 104px minmax(0,1fr) 22px; padding: 10px; gap: 6px; }
   .row .when { grid-column: 1 / -1; display: flex; gap: 8px; align-items: baseline; }
@@ -286,6 +310,7 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 
     <a href="#/picks" data-r="picks"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.3"/></svg><span class="l">My picks</span><span class="s">My picks</span></a>
     <a href="#/about" data-r="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.3"/></svg><span class="l">How it works</span><span class="s">About</span></a>
   </nav>
+  <div class="finder"><input type="search" id="find" placeholder="Search teams  /" aria-label="Search teams" autocomplete="off"><div class="found" id="found" hidden></div></div>
 </div></header>
 <main id="app"></main>
 <footer id="foot"></footer>
@@ -367,11 +392,16 @@ function followBtn(n) {
   return b;
 }
 
+function streak(mine) {  // right picks in a row, counting back from the latest finished one
+  let n = 0;
+  for (const m of [...mine].sort((x, y) => y.starts.localeCompare(x.starts))) { if (myPick(m) !== winner(m)) break; n++; }
+  return n;
+}
 function record() {
   const done = M.filter(over), mine = done.filter(myPick);
   return { you: mine.filter(m => myPick(m) === winner(m)).length, youOf: mine.length,
            bot: done.filter(m => botPick(m) === winner(m)).length, botOf: done.filter(botPick).length,
-           botSame: mine.filter(m => botPick(m) === winner(m)).length };
+           botSame: mine.filter(m => botPick(m) === winner(m)).length, streak: streak(mine) };
 }
 
 function status(m) {  // [text, chip class]
@@ -473,6 +503,44 @@ function reasons(m) {  // the bot's facts in plain sentences
   else if (favP(m) < .56) say("This one is close to a coin flip.");
   return ul;
 }
+// likely scores: find the chance per map that gives the bot's chance for the series, then count the ways each score happens
+const choose2 = (n, k) => { let c = 1; for (let i = 1; i <= k; i++) c = c * (n - k + i) / i; return c; };
+const seriesWin = (q, need) => { let s = 0; for (let k = 0; k < need; k++) s += choose2(need - 1 + k, k) * q ** need * (1 - q) ** k; return s; };
+function likelyScores(m) {
+  const need = Math.ceil(m.best_of / 2);
+  if (need < 2) return [];
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 40; i++) { const q = (lo + hi) / 2; if (seriesWin(q, need) < m.p) lo = q; else hi = q; }
+  const q = (lo + hi) / 2, out = [];
+  for (let k = 0; k < need; k++) out.push([need, k, choose2(need - 1 + k, k) * q ** need * (1 - q) ** k]);   // a wins need-k
+  for (let k = need - 1; k >= 0; k--) out.push([k, need, choose2(need - 1 + k, k) * (1 - q) ** need * q ** k]);  // b wins k-need
+  return out;
+}
+function scoresBox(m) {
+  const all = likelyScores(m), top = Math.max(...all.map(s => s[2])), box = el("div", "scores"); box.style.setProperty("--n", all.length);
+  for (const [x, y, p] of all) {
+    const who = x > y ? m.a : m.b, t = el("div", "panel sc" + (p === top ? " top" : ""), el("div", "who", logo(who, 20), el("span", "", who)),
+      el("b", "", `${x} : ${y}`), el("span", "num", pct(p)));
+    t.title = `${who} wins ${Math.max(x, y)}-${Math.min(x, y)}: ${pct(p)}`;
+    box.append(t);
+  }
+  return box;
+}
+function calendarBtn(m) {  // an .ics file made here in the browser
+  const b = el("button", "star", "Add to calendar"); b.type = "button";
+  b.onclick = () => {
+    const stamp = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), esc = s => s.replace(/[\\,;]/g, c => "\\" + c);
+    const start = new Date(m.starts), end = new Date(start.getTime() + (m.best_of >= 5 ? 4 : m.best_of >= 3 ? 2.5 : 1) * 3600e3), mine = myPick(m);
+    const text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//VCT Oracle//EN", "BEGIN:VEVENT", `UID:vct-oracle-${m.id}`, `DTSTAMP:${stamp(new Date())}`,
+      `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`, `SUMMARY:${esc(`${m.a} vs ${m.b}`)}`,
+      `DESCRIPTION:${esc([event(m.event), m.round, `Best of ${m.best_of}`].filter(Boolean).join(" · ") + (mine ? `. Your pick: ${mine}` : ""))}`,
+      "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/calendar" }));
+    a.download = `${m.a} vs ${m.b}.ics`.replace(/[\\/:*?"<>|]/g, ""); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  return b;
+}
+
 function recentList(name, n = 6) {
   const t = TEAMS[name] || {}, box = el("div", "panel recent"), rows = (t.recent || []).slice(0, n);
   if (!rows.length) box.append(el("div", "empty", "No results yet."));
@@ -498,7 +566,8 @@ function matchesPage() {
   const todo = toPick().length;
   const page = [el("div", "head", el("h1", "", "Matches"), todo ? link("#/quick", "btn", `Quick picks · ${todo} to pick`) : null)];
   if (!follow.length) state.mine = false;
-  const open = M.filter(m => !over(m)), first = open.find(m => status(m)[1] === "live") || open.find(m => !started(m)) || open[0];
+  const open = M.filter(m => !over(m)), soon = m => !started(m) && Date.parse(m.starts) - Date.now() < 3 * 864e5;
+  const first = open.find(m => status(m)[1] === "live") || open.find(m => soon(m) && mineToo(m)) || open.find(m => !started(m)) || open[0];
   if (first && state.view === "upcoming" && !state.event && !state.q && !state.mine) page.push(hero(first, true));
   const events = [...new Set(M.map(m => m.event))].sort();
   const pickEvent = el("select"); pickEvent.setAttribute("aria-label", "Tournament");
@@ -518,7 +587,7 @@ function matchesPage() {
     mineBtn.title = "Only matches of teams you follow"; mineBtn.onclick = () => { state.mine = !state.mine; render(); };
   }
   const bar = el("div", "controls", seg([["upcoming", "Upcoming"], ["results", "Results"]], state.view, v => { state.view = v; render(); }),
-    pickEvent, mineBtn, el("span", "grow"), search(state.q, "Find a team", v => { state.q = v; draw(); }));
+    pickEvent, mineBtn, el("span", "grow"), search(state.q, "Filter by team", v => { state.q = v; draw(); }));
   if (page.length > 1) bar.style.marginTop = "24px";
   draw();
   return page.concat(bar, list);
@@ -528,6 +597,9 @@ function matchPage(id) {
   const m = byId[id];
   if (!m) return [el("h1", "", "Match not found"), link("#/", "link", "Back to matches")];
   const page = [link("#/", "back", "‹ All matches"), hero(m, false), picker(m)];
+  if (!started(m)) { const a = el("div", "actions", calendarBtn(m)); a.style.cssText = "justify-content:center;margin-top:10px"; page.push(a); }
+  if (!over(m) && m.best_of > 1) page.push(el("h2", "", "Likely scores"), scoresBox(m),
+    el("p", "note", "Worked out from the bot's chances, map by map. The brighter one is the most likely."));
   if (m.why && !over(m)) page.push(el("h2", "", "Why the bot thinks so"), reasons(m));
   page.push(el("h2", "", "Recent results"), el("div", "cols",
     el("div", "", el("div", "day", link(teamHref(m.a), "", m.a)), recentList(m.a)), el("div", "", el("div", "day", link(teamHref(m.b), "", m.b)), recentList(m.b))));
@@ -752,9 +824,9 @@ function teamPage(name) {
 
 function picksPage() {
   const s = record(), page = [el("h1", "", "My picks"), el("p", "lead", "You against the bot: who picks more winners? Your picks are saved in this browser.")];
-  const side = (cls, who, right, of) => el("div", cls, el("div", "who", who), el("div", "big num", of ? `${right}/${of}` : "-"),
-    el("div", "sub", of ? `right · ${pct(right / of)}` : "no finished picks yet"));
-  page.push(el("div", "panel board", side("you", "You", s.you, s.youOf), el("span", "vs", "vs"), side("", "The bot", s.bot, s.botOf)));
+  const side = (cls, who, right, of, row) => el("div", cls, el("div", "who", who), el("div", "big num", of ? `${right}/${of}` : "-"),
+    el("div", "sub", of ? `right · ${pct(right / of)}` + (row > 1 ? ` · ${row} in a row` : "") : "no finished picks yet"));
+  page.push(el("div", "panel board", side("you", "You", s.you, s.youOf, s.streak), el("span", "vs", "vs"), side("", "The bot", s.bot, s.botOf)));
   const todo = toPick().length;
   if (s.youOf || todo) {
     const lead = s.youOf ? `On the same ${s.youOf} match${s.youOf > 1 ? "es" : ""} you picked, the bot got ${s.botSame} right.` : null;
@@ -805,8 +877,39 @@ function aboutPage() {
     el("h2", "", "Face-off and following"),
     p("Face-off (under Teams) lets you put any two top-league teams against each other and see who the bot would back today. Follow a team from its page and the My teams button on Matches shows only their matches."),
     p("An upset is a match the bot's favourite lost when the bot gave it 65% or more."),
+    p("On a match page, Likely scores turns the bot's chance into the chance of each final score, like 2-0 or 2-1. Add to calendar saves the match to your calendar. To jump to any team, type in the search box at the top (or press /)."),
     el("p", "", "Want every detail, with all the tests? ", link("guide.html", "link", "Read the full guide"), "."))];
 }
+
+// ---- team search in the top bar: type, then arrows and Enter, or click; "/" jumps to it ----
+(() => {
+  const input = $("find"), box = $("found"), names = Object.keys(TEAMS);
+  let hits = [], on = 0;
+  const close = () => { box.hidden = true; hits = []; };
+  const show = () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) return close();
+    const rank = n => TEAMS[n].rank || 999, score = n => { const l = n.toLowerCase(), t = (TEAMS[n].tag || "").toLowerCase(); return l.startsWith(q) || t === q ? 0 : l.includes(q) ? 1 : 2; };
+    hits = names.filter(n => score(n) < 2).sort((x, y) => score(x) - score(y) || rank(x) - rank(y) || x.localeCompare(y)).slice(0, 7);
+    on = Math.min(on, Math.max(0, hits.length - 1));
+    box.replaceChildren(...(hits.length ? hits.map((n, i) => {
+      const a = link(teamHref(n), i === on ? "on" : "", logo(n, 24), el("span", "", n), TEAMS[n].rank ? el("small", "", "#" + TEAMS[n].rank) : null);
+      a.onmousedown = e => e.preventDefault();  // keep focus so the click lands
+      a.onclick = () => { input.value = ""; close(); input.blur(); };
+      return a;
+    }) : [el("div", "none", "No team found.")]));
+    box.hidden = false;
+  };
+  input.oninput = () => { on = 0; show(); };
+  input.onfocus = show;
+  input.onblur = () => setTimeout(close, 100);
+  input.onkeydown = e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) { on = (on + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; show(); } }
+    else if (e.key === "Enter" && hits.length) { location.hash = teamHref(hits[on]); input.value = ""; close(); input.blur(); }
+    else if (e.key === "Escape") { input.value = ""; close(); input.blur(); }
+  };
+  addEventListener("keydown", e => { if (e.key === "/" && !e.target.closest("input, select, textarea")) { e.preventDefault(); input.focus(); } });
+})();
 
 // ---- router: #/, #/quick, #/match/<id>, #/tournaments, #/tournament/<n>[/chances|bracket|matches], #/teams, #/team/<name>,
 // #/faceoff[/<team>[/<team>]], #/picks, #/about ----

@@ -144,6 +144,24 @@ def brackets(db, tournaments):
         got = request("pandascore", f"https://api.pandascore.co/tournaments/{tid}/brackets?per_page=100", head)
         db.execute("insert or replace into bracket values (?,?,?)", (tid, now().isoformat(), json.dumps(got)))
         db.commit()
+    merge_brackets(db)
+
+
+def merge_brackets(db):
+    """A bracket is often fetched after the match list, so its copy of a match can be newer (a result the list
+    hasn't caught up with yet). Copy newer bracket matches over the stored ones, keeping the league and series
+    names that only the match list has. Returns how many were updated."""
+    updated = 0
+    for (text,) in db.execute("select json from bracket").fetchall():
+        for m in json.loads(text):
+            old = db.execute("select modified_at, json from pandascore where id = ?", (m["id"],)).fetchone()
+            if old and (m.get("modified_at") or "") > (old[0] or ""):
+                x = json.loads(old[1]) | m
+                db.execute("update pandascore set begin_at = ?, status = ?, modified_at = ?, json = ? where id = ?",
+                           (x["begin_at"] or x.get("scheduled_at"), x["status"], x["modified_at"], json.dumps(x), x["id"]))
+                updated += 1
+    db.commit()
+    return updated
 
 
 def teams(db, ids):
