@@ -16,7 +16,7 @@ import history
 import live
 import predict
 
-STEP = 1  # extra seconds between snapshots while a round is being played (each request also takes about 3)
+STEP = 10.5  # seconds from one snapshot to the next: GRID allows about 6 a minute, and asking faster gets us shut out for up to a minute
 SNAPSHOT = """query($id: ID!) { seriesState(id: $id) { started finished games { sequenceNumber started finished map { name }
   segments { sequenceNumber teams { name objectives { type completionCount } } }
   teams { name side score players { name ... on GamePlayerStateValorant { position { x y } alive currentHealth kills
@@ -55,6 +55,7 @@ def watch(db, m, sid, p):
     """Follow one match until it is over (or 6 hours). Returns the number of snapshots saved."""
     end, saved, last_print, last = time.time() + 6 * 3600, 0, 0, None
     while time.time() < end:
+        asked = time.time()
         s = (collect.grid("live-data-feed/series-state/graphql", SNAPSHOT, {"id": sid}).get("data") or {}).get("seriesState")
         if s and s["finished"]:
             break
@@ -73,7 +74,7 @@ def watch(db, m, sid, p):
                 print(f"{datetime.now():%H:%M}  {m['a_name']} vs {m['b_name']}  map {snap[0]} {snap[1] or ''} {mine[0]}-{mine[1]}"
                       f"  ->  {m['a_name']} {chance:.0%}   ({saved} snapshots)", flush=True)
             last_print = time.time()
-        time.sleep(STEP if snap else 60)
+        time.sleep(max(0, STEP - (time.time() - asked)) if snap else 60)
     return saved
 
 

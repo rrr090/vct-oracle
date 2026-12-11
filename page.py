@@ -1,11 +1,13 @@
 """Build the web page: uv run python page.py, then open web/index.html."""
 import io
 import json
+import math
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from itertools import combinations
 from pathlib import Path
+from statistics import median
 
 import collect
 import history
@@ -94,26 +96,58 @@ def who(seg, a, b, attacker, ta, tb):
     return [[[[p.get("kills") or 0, p.get("deaths") or 0, gun(p)] for p in five] for five in sides], did(att, "plantBomb"), did(dfn, "defuseBomb")]
 
 
-def tracks(rows, players):
+GAP, HOLE = 15, 30  # seconds: a longer gap between two recordings is a hole, skipped on screen; the longest hole a round may have
+
+
+def spawn(name):
+    """Where attackers start on a map, as a game position. None if we don't have the map."""
+    m = json.loads((WEB / "maps.js").read_text(encoding="utf-8").split("const ARENA_MAPS = ")[1].split(";\n")[0]).get(name)
+    if not m:
+        return None
+    (a, b, c), (d, e, f) = m["game"]
+    x, y = m["attack"][0] + .5 - c, m["attack"][1] + .5 - f
+    return (e * x - b * y) / (a * e - b * d), (a * y - d * x) / (a * e - b * d)
+
+
+def tracks(rows, players, home=None, deaths=None):
     """The rounds of one map recorded live (record.py): {round, from 0: {"s": [[seconds, [x, y, alive, kills, health, gun] for each of
-    the ten players]], "plant": when the spike was planted, if we know}}. rows: (time, round from 1, json of the players). players: the names, team A's five then team B's."""
+    the ten players]], "plant": when the spike was planted, if we know, "holes": [[when, seconds missing]]}}. Only rounds recorded from
+    the moment attackers leave their base to the end, with at most one hole. rows: (time, round from 1, json of the players). players: the
+    names, team A's five then team B's. home: where attackers start. deaths: {round, from 0: how many really died}."""
     by = {}
     for at, rnd, text in rows:
         got = {r[2]: r for r in json.loads(text)}
         if all(p in got for p in players):  # the same ten as on the scoreboard
             by.setdefault(rnd - 1, []).append((datetime.fromisoformat(at).timestamp(), [got[p] for p in players]))
-    out = {}
+    out, dead = {}, lambda ps: sum(not p[5] for p in ps)
+
+    def second(ps):  # how far the attackers are from base: the second farthest, as one may be out on his own
+        return sorted((math.dist(p[3:5], home) for p in ps if p[1] == "attacker" and p[5]), reverse=True)[1:2] or [0]
+
+    if home:  # until the round starts they can't get past the barriers, about this far out
+        wait = median([second(v[0][1])[0] for v in by.values() if not dead(v[0][1])] or [0]) + 1000
     for rnd, snaps in by.items():
-        home = snaps[0][1]  # skip the wait before the round: start just before somebody has gone somewhere
-        left = next((i for i, (_, ps) in enumerate(snaps) if any(abs(p[3] - h[3]) + abs(p[4] - h[4]) > 1200 for p, h in zip(ps, home))), 0)
+        if home:
+            left = next((i for i, (_, ps) in enumerate(snaps) if dead(ps) or second(ps)[0] > wait), 0)
+        else:
+            first = snaps[0][1]
+            left = next((i for i, (_, ps) in enumerate(snaps) if any(abs(p[3] - h[3]) + abs(p[4] - h[4]) > 1200 for p, h in zip(ps, first))), 0)
         snaps = snaps[max(0, left - 1):]
-        if len(snaps) < 4 or sum(p[5] for p in snaps[0][1]) < 9:  # missed the start
+        gaps = [b[0] - a[0] for a, b in zip(snaps, snaps[1:])]
+        holes = [g for g in gaps if g > GAP]
+        if len(snaps) < 4 or dead(snaps[0][1]) > 1 or len(holes) > 1 or any(g > HOLE for g in holes):
             continue
-        t, moments = 0, []
-        for i, (at, ps) in enumerate(snaps):
-            t += min(at - snaps[i - 1][0], 8) if i else 0
+        if deaths is not None and dead(snaps[-1][1]) < deaths.get(rnd, 0) - 2:  # missed the end
+            continue
+        t, moments, skipped = 0, [], []
+        for i, (_, ps) in enumerate(snaps):
+            if i and gaps[i - 1] > GAP:
+                skipped.append([round(t, 1), round(gaps[i - 1])])
+            t += 0 if not i else 3 if gaps[i - 1] > GAP else gaps[i - 1]
             moments.append([round(t, 1), *([round(p[3]), round(p[4]), int(p[5]), p[8] if len(p) > 8 else 0, p[6] if p[6] is not None else 100, p[9] if len(p) > 9 else ""] for p in ps)])
         out[rnd] = {"s": moments, "plant": next((m[0] for m, (_, ps) in zip(moments, snaps) if any(len(p) > 10 and p[10] for p in ps)), None)}
+        if skipped:
+            out[rnd]["holes"] = skipped
     return out
 
 
@@ -130,7 +164,8 @@ def replays(db, done, shown):
         for x in r or []:
             rows = db.execute("select at, round, json from grid_positions where series = ? and game = ? order by at", (sid, x.pop("game"))).fetchall()
             five = [[p[0] for p in side] for side in x["players"]]
-            got = tracks(rows, five[0] + five[1]) if rows and [len(f) for f in five] == [5, 5] else {}
+            deaths = {i: sum(p[1] for side in y[7] for p in side) for i, y in enumerate(x["rounds"]) if len(y) > 7}
+            got = tracks(rows, five[0] + five[1], spawn(x["map"]), deaths) if rows and [len(f) for f in five] == [5, 5] else {}
             if got:
                 x["tracks"] = got
         if r:

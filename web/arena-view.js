@@ -314,7 +314,7 @@ const ArenaPages = (() => {
     let note;
     if (real) {
       const rec = o.replay.reduce((n, m) => n + Object.keys(m.tracks || {}).length, 0), all = o.replay.reduce((n, m) => n + m.rounds.length, 0), agents = o.replay.every(m => m.agents);
-      note = rec ? `This is the real match. In ${rec} of the ${all} rounds we recorded where every player was, every few seconds (those say "recorded live"); between two recordings the path is a guess, and so is where they look. Abilities weren't recorded. In the other rounds the movement and abilities are simulated, but who won, how, and each side's kills match the real round as closely as we can.`
+      note = rec ? `This is the real match. In ${rec} of the ${all} rounds we recorded where every player really was, every 4 to 10 seconds (those say "recorded live"). Between two recordings the path is a guess, and so is where they look; abilities weren't recorded, and a longer hole is skipped. In the other rounds the movement and abilities are simulated, but who won, how, and each side's kills match the real round as closely as we can.`
         : `This is the real match, simulated: nobody recorded where the players were, so how they move, their abilities and most guns are made up. Who won each round, how, and each side's kills match the real round as closely as we can${agents ? ", and the agents are the real picks" : ""}.`;
     } else {
       const k = A.skills(o.p, o.bestOf), sure = pct(Math.max(k.q, 1 - k.q));
@@ -432,6 +432,8 @@ const ArenaPages = (() => {
         seek.max = tp.end; if (document.activeElement !== seek) seek.value = t;
         clock.textContent = `${mmss(t)} / ${mmss(tp.end)}`;
         const ms = tp.feed.filter(f => f.t <= farT).length + (tp.plantT != null && tp.plantT <= farT ? 100 : 0);
+        const hole = real && tp.track && ((o.replay[m].tracks[r] || {}).holes || []).find(h => t >= h[0] && t < h[0] + 3);
+        if (hole && !tp.said) { tp.said = true; v.say(`${hole[1]} seconds weren't recorded`, "Skipping ahead"); } else if (!hole && tp.said) { tp.said = false; if (hold <= 0) v.say(""); }
         if (marks.n !== ms || marks.tp !== tp) {
           marks.n = ms; marks.tp = tp;
           const put = (at, cls) => { const i = el("i", cls); i.style.left = at / tp.end * 100 + "%"; return i; };
