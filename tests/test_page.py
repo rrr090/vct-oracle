@@ -131,5 +131,17 @@ def test_tracks_keep_the_moving_part_of_rounds_recorded_from_the_start():
     rows = [snap(0, 1, 0), snap(5, 1, 10), snap(10, 1, 2000), snap(15, 1, 4000), snap(20, 1, 5000, ["p3"])]
     out = page.tracks(rows + [snap(30, 2, 0, names[:4]), snap(35, 2, 1, names[:4]), snap(40, 2, 2, names[:4]), snap(45, 2, 3, names[:4])], names)
     assert list(out) == [0]  # round 2 was already half over
-    assert [m[0] for m in out[0]] == [0, 5, 10, 15]  # seconds, from just before they moved
-    assert out[0][0][1] == [10, 0, 1, 1] and out[0][-1][4] == [5000, 0, 0, 1]  # p3 is dead at the end
+    s = out[0]["s"]
+    assert [m[0] for m in s] == [0, 5, 10, 15] and out[0]["plant"] is None  # seconds, from just before they moved
+    assert s[0][1] == [10, 0, 1, 1, 100, ""] and s[-1][4] == [5000, 0, 0, 1, 100, ""]  # p3 is dead at the end
+
+
+def test_a_replay_says_who_killed_planted_and_defused_when_grid_knows():
+    man = lambda n, k, d, gun="", did=(): {"name": n, "kills": k, "deaths": d, "weaponKills": [{"weaponName": gun, "count": k}] if gun else [],
+                                           "objectives": [{"type": x} for x in did]}
+    team = lambda i, n, p, agent: {"id": i, "name": n, "score": 1, "players": [{"name": p, "kills": 1, "deaths": 1, "character": {"name": agent}}]}
+    seg = {"sequenceNumber": 1, "teams": [{"id": "1", "side": "attacker", "won": False, "kills": 0, "objectives": [{"type": "plantBomb"}], "players": [man("x", 0, 1, did=["plantBomb"])]},
+                                          {"id": "2", "side": "defender", "won": True, "kills": 1, "winType": "bombDefused", "players": [man("y", 1, 0, "vandal", ["beginDefuseBomb", "defuseBomb"])]}]}
+    got = page.replay({"games": [{"sequenceNumber": 1, "map": {"name": "bind"}, "teams": [team("1", "One", "x", "kay/o"), team("2", "Two", "y", "jett")], "segments": [seg]}]}, "One", "Two")
+    assert got[0]["agents"] == [["kayo"], ["jett"]]
+    assert got[0]["rounds"] == [[1, 1, 2, 1, 0, 1, 0, [[[0, 1, ""]], [[1, 0, "vandal"]]], 0, 0]]

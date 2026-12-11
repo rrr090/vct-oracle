@@ -18,23 +18,29 @@ import predict
 
 STEP = 1  # extra seconds between snapshots while a round is being played (each request also takes about 3)
 SNAPSHOT = """query($id: ID!) { seriesState(id: $id) { started finished games { sequenceNumber started finished map { name }
-  segments { sequenceNumber }
+  segments { sequenceNumber teams { name objectives { type completionCount } } }
   teams { name side score players { name ... on GamePlayerStateValorant { position { x y } alive currentHealth kills
-    character { name } } } } } } }"""
+    character { name } inventory { items { name equipped } } } } } } } }"""
+GUNS = ["operator", "odin", "vandal", "phantom", "outlaw", "guardian", "ares", "bulldog", "marshal", "judge", "spectre", "bucky",
+        "stinger", "bandit", "sheriff", "ghost", "frenzy", "shorty", "classic"]  # as GRID spells them, the best first
 
 
 def compact(state):
-    """The game being played now: (game number, map, round number, [[team, side, player, x, y, alive, health, agent, kills this map]])."""
+    """The game being played now: (game number, map, round number, [[team, side, player, x, y, alive, health, agent, kills this map,
+    gun, whether this team has planted]])."""
     games = [g for g in state["games"] if g["started"] and not g["finished"]]
     if not games:
         return None
     g = games[-1]
-    rows = []
+    rows, now = [], (g["segments"] or [{}])[-1]
+    planted = {t["name"] for t in now.get("teams") or [] if any(o["type"] == "plantBomb" for o in t.get("objectives") or [])}
     for t in g["teams"]:
         for p in t["players"]:
             pos = p.get("position") or {}
+            items = {(i.get("name") or "").lower() for i in (p.get("inventory") or {}).get("items") or []}
             rows.append([t["name"], t["side"], p["name"], round(pos.get("x") or 0, 1), round(pos.get("y") or 0, 1),
-                         bool(p.get("alive")), p.get("currentHealth"), (p.get("character") or {}).get("name"), p.get("kills")])
+                         bool(p.get("alive")), p.get("currentHealth"), (p.get("character") or {}).get("name"), p.get("kills"),
+                         next((w for w in GUNS if w in items), ""), int(t["name"] in planted)])
     return g["sequenceNumber"], (g["map"] or {}).get("name"), len(g["segments"] or []), rows
 
 

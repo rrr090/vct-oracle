@@ -161,5 +161,11 @@ if __name__ == "__main__":
         ids |= {int(m[s][2:]) for m in done if m["main"] and m["year"] >= now.year - 1 for s in "ab"}
         collect.teams(db, ids)
         collect.brackets(db, {m["tournament_id"] for m in upcoming if wanted(m, now)})
+        try:  # the replays on the page: matches we predicted, with who killed whom
+            import live  # here, as live.py imports this file
+            shown = {r["match"] for r in saved()}
+            collect.rounds_again(db, [sid for m in done if str(m["id"]) in shown and (sid := live.grid_id(db, m))])
+        except Exception as e:
+            print(f"GRID skipped: {e}")
     score(done)
     predict(done, upcoming, db, now)

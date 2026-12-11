@@ -42,7 +42,9 @@ WIN = {"opponentEliminated": 0, "bombExploded": 1, "bombDefused": 2, "timeExpire
 def replay(state, a_name, b_name=""):
     """The real rounds of a finished match, from GRID, with team A first: [{map, score, players, rounds}].
     players: [[name, kills, deaths] for each side]. A round: [winner (0 is A), A attacked (1/0), how it ended (WIN),
-    spike planted (1/0), kills by A, kills by B, first kill by A (1/0)]. None if GRID's teams don't match."""
+    spike planted (1/0), kills by A, kills by B, first kill by A (1/0)], and if GRID says who did what, also
+    [[kills, deaths, gun] for each player, side by side], who planted and who defused (their place in the five, or -1).
+    agents: what each player played. None if GRID's teams don't match."""
     out = []
     for g in state.get("games") or []:
         teams = g.get("teams") or []
@@ -63,15 +65,38 @@ def replay(state, a_name, b_name=""):
             attacker = a if a["side"] == "attacker" else b
             planted = any(o["type"] == "plantBomb" for o in attacker.get("objectives") or [])
             rounds.append([0 if a["won"] else 1, int(a["side"] == "attacker"), WIN.get(w.get("winType"), 0), int(planted),
-                           a.get("kills") or 0, b.get("kills") or 0, int(bool(a.get("firstKill")))])
+                           a.get("kills") or 0, b.get("kills") or 0, int(bool(a.get("firstKill"))),
+                           *who(seg, a, b, attacker, ta, tb)])
         out.append({"game": g["sequenceNumber"], "map": ((g.get("map") or {}).get("name") or "").title(), "score": [ta.get("score"), tb.get("score")], "rounds": rounds,
                     "players": [[[p["name"], p.get("kills"), p.get("deaths")] for p in t.get("players") or []] for t in (ta, tb)]})
+        agents = [[slug(p) for p in t.get("players") or []] for t in (ta, tb)]
+        if all(x for side in agents for x in side):
+            out[-1]["agents"] = agents
     return out or None
 
 
+def slug(player):
+    """The agent someone plays, as in web/maps.js: "kayo" for KAY/O."""
+    return ((player.get("character") or {}).get("name") or "").lower().replace("/", "")
+
+
+def who(seg, a, b, attacker, ta, tb):
+    """What each player did in one round (see replay), or nothing if GRID doesn't say."""
+    if not a.get("players") or not b.get("players"):
+        return []
+    sides = []
+    for team, side in ((ta, a), (tb, b)):
+        got = {p["name"]: p for p in side["players"]}
+        sides.append([got.get(p["name"]) or {} for p in team.get("players") or []])
+    gun = lambda p: max(p.get("weaponKills") or [], key=lambda w: w["count"], default={}).get("weaponName", "")
+    did = lambda five, what: next((i for i, p in enumerate(five) if any(o["type"] == what for o in p.get("objectives") or [])), -1)
+    att, dfn = (sides[0], sides[1]) if attacker is a else (sides[1], sides[0])
+    return [[[[p.get("kills") or 0, p.get("deaths") or 0, gun(p)] for p in five] for five in sides], did(att, "plantBomb"), did(dfn, "defuseBomb")]
+
+
 def tracks(rows, players):
-    """The rounds of one map recorded live (record.py): {round, from 0: [[seconds, [x, y, alive, kills] for each of the ten players]]}.
-    rows: (time, round from 1, json of the players). players: the names, team A's five then team B's."""
+    """The rounds of one map recorded live (record.py): {round, from 0: {"s": [[seconds, [x, y, alive, kills, health, gun] for each of
+    the ten players]], "plant": when the spike was planted, if we know}}. rows: (time, round from 1, json of the players). players: the names, team A's five then team B's."""
     by = {}
     for at, rnd, text in rows:
         got = {r[2]: r for r in json.loads(text)}
@@ -87,8 +112,8 @@ def tracks(rows, players):
         t, moments = 0, []
         for i, (at, ps) in enumerate(snaps):
             t += min(at - snaps[i - 1][0], 8) if i else 0
-            moments.append([round(t, 1), *([round(p[3]), round(p[4]), int(p[5]), p[8] if len(p) > 8 else 0] for p in ps)])
-        out[rnd] = moments
+            moments.append([round(t, 1), *([round(p[3]), round(p[4]), int(p[5]), p[8] if len(p) > 8 else 0, p[6] if p[6] is not None else 100, p[9] if len(p) > 9 else ""] for p in ps)])
+        out[rnd] = {"s": moments, "plant": next((m[0] for m, (_, ps) in zip(moments, snaps) if any(len(p) > 10 and p[10] for p in ps)), None)}
     return out
 
 
@@ -111,6 +136,26 @@ def replays(db, done, shown):
         if r:
             out[s["id"]] = r
     return out
+
+
+def comps(db, names, five, days=200):
+    """What each team usually plays: ({team: {map: the agents of its newest game there, in the order of its likely five}},
+    {map: the five agents pro teams pick most there})."""
+    want, out, often = {history.key(n): n for n in names}, {}, {}
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for (text,) in db.execute("select t.json from grid_state t join grid_series s on s.id = t.id where t.finished = 1 and s.start > ? order by s.start desc", (since,)):
+        for g in json.loads(text).get("games") or []:
+            where = ((g.get("map") or {}).get("name") or "").title()
+            for t in g.get("teams") or []:
+                played = {p["name"].lower(): slug(p) for p in t.get("players") or []}
+                if len(played) != 5 or not all(played.values()) or not where:
+                    continue
+                often.setdefault(where, Counter())[",".join(sorted(played.values()))] += 1
+                n = want.get(history.key(t["name"]))
+                if n and where not in out.setdefault(n, {}):
+                    mine = [played.pop(p.lower(), None) for p in (five.get(n) or [])[:5]]
+                    out[n][where] = ",".join(a or played.pop(next(iter(played))) for a in mine + [None] * (5 - len(mine)))
+    return out, {where: c.most_common(1)[0][0] for where, c in often.items()}
 
 
 def map_pool(db):
@@ -330,6 +375,9 @@ if __name__ == "__main__":
     out["teams"] = teams(team_info(db), names)
     for n, row in profiles(done, names, five, out["ranking"]).items():
         out["teams"][n] |= row
+    usual, out["comps"] = comps(db, names, {n: out["teams"][n]["five"] for n in names})
+    for n, c in usual.items():
+        out["teams"][n]["comps"] = {where: c[where] for where in out["map_pool"] if where in c}
     text = json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     page = (WEB / "template.html").read_text(encoding="utf-8").replace("__DATA__", text)
     (WEB / "index.html").write_text(page, encoding="utf-8")

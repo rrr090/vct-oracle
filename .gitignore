@@ -9,4 +9,5 @@ __pycache__/
 web/index.html
 web/logos/
 web/maps/
+web/agents/
 web/preview.html

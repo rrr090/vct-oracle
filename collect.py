@@ -213,7 +213,7 @@ STATE = """query($id: ID!) { seriesState(id: $id) { valid started finished forma
 
 def details(db, limit=None):
     """GRID: map scores and lineups of matches that should be over. Newest first."""
-    hi, recheck = (now() - timedelta(hours=8)).strftime("%Y-%m-%dT%H:%M:%SZ"), (now() - timedelta(days=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    hi, recheck = (now() - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%SZ"), (now() - timedelta(days=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
     todo = [r[0] for r in db.execute("""select s.id from grid_series s left join grid_state t on t.id = s.id
         where s.start < ? and (t.id is null or (t.finished = 0 and s.start > ?)) order by s.start desc""", (hi, recheck))]
     todo = todo[:limit]
@@ -235,7 +235,8 @@ ROUND = """query($id: ID!) { seriesState(id: $id) { finished games { sequenceNum
   teams { id name side score money loadoutValue %s players { name kills deaths %s } }
   segments { sequenceNumber teams { id side won kills objectives { type completionCount } ... on SegmentTeamStateValorant { winType } %s } } } } }"""
 NEW = ROUND % ("firstKill ... on GameTeamStateValorant { headshots damageDealt }",
-               "firstKill ... on GamePlayerStateValorant { headshots damageDealt }", "firstKill")
+               "character { name } firstKill ... on GamePlayerStateValorant { headshots damageDealt }",
+               "firstKill players { name kills deaths weaponKills { weaponName count } objectives { type completionCount } }")
 OLD = ROUND % ("", "", "")  # GRID answers older matches only without the fields added in its version 3.10
 
 
@@ -248,6 +249,17 @@ def one_round(sid):
             w in json.dumps(out["errors"]).lower() for w in ("not found", "not_found", "permission", "unavailable")):
         raise RuntimeError(f"series {sid}: {json.dumps(out['errors'])[:300]}")
     return state or out
+
+
+def rounds_again(db, ids):
+    """GRID: fetch these matches' rounds once more if we got them before we asked who killed, planted and defused."""
+    for sid in ids:
+        row = db.execute("select json from grid_rounds where id = ?", (sid,)).fetchone()
+        if row and '"weaponKills"' not in row[0]:
+            state = one_round(sid)
+            if "games" in state:
+                db.execute("insert or replace into grid_rounds values (?,?,?)", (sid, now().isoformat(), json.dumps(state)))
+                db.commit()
 
 
 def rounds(db, limit=None, workers=3):
