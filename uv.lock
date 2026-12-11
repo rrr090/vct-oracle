@@ -1230,6 +1230,8 @@ dependencies = [
     { name = "pandas" },
     { name = "pillow" },
     { name = "scikit-learn" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
 [package.dev-dependencies]
@@ -1247,6 +1249,7 @@ requires-dist = [
     { name = "pandas" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "scikit-learn" },
+    { name = "scipy" },
 ]
 
 [package.metadata.requires-dev]

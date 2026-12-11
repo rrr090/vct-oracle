@@ -96,15 +96,18 @@ ideas are tested, a few will look good by chance.
   little as today's form. It reads the score from GRID every 30 seconds.
 - **Web page** (`page.py`). Upcoming matches, a slider to bet fake coins against the bots, tournament odds and
   a "Strong pick" badge for 80% or more.
-- **Map simulator and game** (`web/arena.js`). Ten bots play a match round by round on Quarry, a made-up top-down
-  map: they stage, push a site, plant, retake and defuse. A team that aims better wins more rounds; I measured how
-  much over thousands of simulated rounds, so each team's aim can be set to give the bot's chance for the match.
-  In 400 simulated best-of-3s where the bot said 70%, the favourite won 75%. Sides are balanced (attack wins about
-  50% between equal teams). The same engine runs a small game where you play one of the five.
-- **Real replays.** For finished matches, GRID's round data (winner, how the round ended, plant, kills per team, first
-  kill) is replayed: each round is searched for among simulated rounds with a fixed seed until one ends exactly like
-  the real one (116 of 125 rounds tested matched exactly, the rest within one kill), then that seed is played on screen.
-  Positions are made up, and the real map is only named: the drawing is the made-up map.
+- **Real maps** (`maps.py`). Each map's minimap picture (Riot's, from valorant-api.com) is turned into a floor plan:
+  walls, boxes and bomb sites, read from the colours. All 13 maps work, and all 163 recorded player positions I
+  checked on Abyss landed on the floor.
+- **Map simulator and game** (`web/arena.js`). Ten bots play a match round by round on the real maps. Where they
+  gather, hold and plant is worked out from the floor plan by walking distance and lines of sight. A team that aims
+  better wins more rounds; I measured how much over 12,000 simulated rounds, so each team's aim can be set to give
+  the bot's chance for the match. Attack wins about 52% between equal teams. The same engine runs a small game where
+  you play one of the five. Ramps, heights, ropes, teleporters and agents' abilities are left out.
+- **Real replays.** Two kinds of round. If `record.py` was running during the match, the round shows where the players
+  really were, about every four seconds; between two recordings the path is a guess. If not, the round is searched for
+  among simulated rounds until one ends like the real one (GRID has the winner, how it ended, the plant, the kills and
+  the first kill): 348 of 374 real rounds were matched exactly and 366 within one kill. There the movement is made up.
 
 ## What I learned and the limits
 

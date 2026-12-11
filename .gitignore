@@ -8,3 +8,5 @@ __pycache__/
 !.env.example
 web/index.html
 web/logos/
+web/maps/
+web/preview.html

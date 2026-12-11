@@ -1,6 +1,7 @@
 """Build the web page: uv run python page.py, then open web/index.html."""
 import io
 import json
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from itertools import combinations
@@ -63,9 +64,32 @@ def replay(state, a_name, b_name=""):
             planted = any(o["type"] == "plantBomb" for o in attacker.get("objectives") or [])
             rounds.append([0 if a["won"] else 1, int(a["side"] == "attacker"), WIN.get(w.get("winType"), 0), int(planted),
                            a.get("kills") or 0, b.get("kills") or 0, int(bool(a.get("firstKill")))])
-        out.append({"map": ((g.get("map") or {}).get("name") or "").title(), "score": [ta.get("score"), tb.get("score")], "rounds": rounds,
+        out.append({"game": g["sequenceNumber"], "map": ((g.get("map") or {}).get("name") or "").title(), "score": [ta.get("score"), tb.get("score")], "rounds": rounds,
                     "players": [[[p["name"], p.get("kills"), p.get("deaths")] for p in t.get("players") or []] for t in (ta, tb)]})
     return out or None
+
+
+def tracks(rows, players):
+    """The rounds of one map recorded live (record.py): {round, from 0: [[seconds, [x, y, alive, kills] for each of the ten players]]}.
+    rows: (time, round from 1, json of the players). players: the names, team A's five then team B's."""
+    by = {}
+    for at, rnd, text in rows:
+        got = {r[2]: r for r in json.loads(text)}
+        if all(p in got for p in players):  # the same ten as on the scoreboard
+            by.setdefault(rnd - 1, []).append((datetime.fromisoformat(at).timestamp(), [got[p] for p in players]))
+    out = {}
+    for rnd, snaps in by.items():
+        home = snaps[0][1]  # skip the wait before the round: start just before somebody has gone somewhere
+        left = next((i for i, (_, ps) in enumerate(snaps) if any(abs(p[3] - h[3]) + abs(p[4] - h[4]) > 1200 for p, h in zip(ps, home))), 0)
+        snaps = snaps[max(0, left - 1):]
+        if len(snaps) < 4 or sum(p[5] for p in snaps[0][1]) < 9:  # missed the start
+            continue
+        t, moments = 0, []
+        for i, (at, ps) in enumerate(snaps):
+            t += min(at - snaps[i - 1][0], 8) if i else 0
+            moments.append([round(t, 1), *([round(p[3]), round(p[4]), int(p[5]), p[8] if len(p) > 8 else 0] for p in ps)])
+        out[rnd] = moments
+    return out
 
 
 def replays(db, done, shown):
@@ -78,9 +102,22 @@ def replays(db, done, shown):
         sid = live.grid_id(db, m)
         row = sid and db.execute("select json from grid_rounds where id = ?", (sid,)).fetchone()
         r = row and replay(json.loads(row[0]), m["a_name"], m["b_name"])
+        for x in r or []:
+            rows = db.execute("select at, round, json from grid_positions where series = ? and game = ? order by at", (sid, x.pop("game"))).fetchall()
+            five = [[p[0] for p in side] for side in x["players"]]
+            got = tracks(rows, five[0] + five[1]) if rows and [len(f) for f in five] == [5, 5] else {}
+            if got:
+                x["tracks"] = got
         if r:
             out[s["id"]] = r
     return out
+
+
+def map_pool(db):
+    """The seven maps the pros play now: the most common ones in GRID's newest matches."""
+    rows = db.execute("select r.json from grid_rounds r join grid_series s on s.id = r.id order by s.start desc limit 80")
+    n = Counter(((g.get("map") or {}).get("name") or "").title() for (text,) in rows for g in json.loads(text).get("games") or [])
+    return [name for name, _ in n.most_common(8) if name][:7]
 
 
 def maps_won(m):
@@ -283,7 +320,7 @@ if __name__ == "__main__":
            "ranking": ranking(done, db), "odds": sim.odds(done, upcoming, db)}
     moves, since = remember_ranking([t["team"] for t in out["ranking"]])
     out["moves_since"] = since
-    out["replays"] = replays(db, done, shown)
+    out["replays"], out["map_pool"] = replays(db, done, shown), map_pool(db)
     for t in out["ranking"]:
         if since:
             t["move"] = moves[t["team"]]

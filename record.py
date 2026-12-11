@@ -16,15 +16,15 @@ import history
 import live
 import predict
 
-STEP = 3  # seconds between snapshots while a round is being played
+STEP = 1  # extra seconds between snapshots while a round is being played (each request also takes about 3)
 SNAPSHOT = """query($id: ID!) { seriesState(id: $id) { started finished games { sequenceNumber started finished map { name }
   segments { sequenceNumber }
-  teams { name side score players { name ... on GamePlayerStateValorant { position { x y } alive currentHealth
+  teams { name side score players { name ... on GamePlayerStateValorant { position { x y } alive currentHealth kills
     character { name } } } } } } }"""
 
 
 def compact(state):
-    """The game being played now: (game number, map, round number, [[team, side, player, x, y, alive, health, agent]])."""
+    """The game being played now: (game number, map, round number, [[team, side, player, x, y, alive, health, agent, kills this map]])."""
     games = [g for g in state["games"] if g["started"] and not g["finished"]]
     if not games:
         return None
@@ -34,7 +34,7 @@ def compact(state):
         for p in t["players"]:
             pos = p.get("position") or {}
             rows.append([t["name"], t["side"], p["name"], round(pos.get("x") or 0, 1), round(pos.get("y") or 0, 1),
-                         bool(p.get("alive")), p.get("currentHealth"), (p.get("character") or {}).get("name")])
+                         bool(p.get("alive")), p.get("currentHealth"), (p.get("character") or {}).get("name"), p.get("kills")])
     return g["sequenceNumber"], (g["map"] or {}).get("name"), len(g["segments"] or []), rows
 
 

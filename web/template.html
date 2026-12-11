@@ -396,6 +396,7 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 
 <main id="app"></main>
 <div class="toast" id="toast" role="status" aria-live="polite"><span></span><button type="button">Undo</button></div>
 <footer id="foot"></footer>
+<script src="maps.js"></script>
 <script src="arena.js"></script>
 <script id="data" type="application/json">__DATA__</script>
 <script>
@@ -1022,8 +1023,8 @@ function aboutPage() {
     p("Face-off (under Teams) lets you put any two top-league teams against each other and see who the bot would back today. Follow a team from its page and the My teams button on Matches shows only their matches."),
     p("An upset is a match the bot's favourite lost when the bot gave it 65% or more. The small squares next to a team are its last results, oldest on the left: green is a win, red a loss. In the power ranking, ▲ and ▼ show how many places a team moved in the last week, often after a roster change."),
     el("h2", "", "Simulator and Play"),
-    p("For finished matches, Replay the real match plays every round the way it really ended: who won, how (elimination, spike, defuse or time), the kills on each side and first blood, with the real players' names and the real scoreboard. The bot searches thousands of simulated rounds for one that ends exactly like the real one; where players walk is made up, and it's drawn on Quarry, not the real map. With Autoplay on, the next real match starts by itself."),
-    p("On any match page, Watch bots play it out plays the match on Quarry, a made-up map, with simple bots in each team's colours. Each team's aim is set so it wins a map as often as the bot expects, so the favourite usually wins, but not always: run it again and the story changes. Play puts you on a team: first to 7 rounds, with four bots on your side."),
+    p("For finished matches, Replay the real match shows every round on the real map, with the real players' names and the real scoreboard. Each round ends the way it really did: who won, how, the kills on each side and first blood. If we recorded the match live, you also see where the players really were, every few seconds; those rounds say recorded live. If not, how they move is made up: the bot searches simulated rounds for one that ends like the real one. With Autoplay on, the next match starts by itself."),
+    p("On any match page, Watch bots play it out plays the match on real maps with simple bots in each team's colours. Each team's aim is set so it wins a map as often as the bot expects, so the favourite usually wins, but not always: run it again and the story changes. Play puts you on a team: first to 7 rounds, with four bots on your side."),
     p("On a match page, Likely scores turns the bot's chance into the chance of each final score, like 2-0 or 2-1. Add to calendar saves the match to your calendar. To jump to any team, type in the search box at the top (or press /)."),
     el("p", "", "Want every detail, with all the tests? ", link("guide.html", "link", "Read the full guide"), "."))];
 }

@@ -75,3 +75,13 @@ made,match,starts,tournament,round,team_a,team_b,bot,p_a
 2026-12-09T12:42:47+00:00,1856031,2026-12-11T08:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Upper Bracket Final: XE vs FCY,Xipto Esports,Fancy United,Champion,0.477
 2026-12-09T12:42:47+00:00,1859184,2026-12-16T20:00:00+00:00,VCT Americas Kickoff - LATAM Final 2027,Grand final: 9z vs Leones,9z Team,Leones,Champion,0.585
 2026-12-09T12:42:47+00:00,1861230,2026-12-17T18:00:00+00:00,VCT Americas Kickoff: Last Chance Qualifier 2027,YFP vs ELE,YFP Gaming,Elevate,Champion,0.664
+2026-12-11T07:47:21+00:00,1856031,2026-12-11T08:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Upper Bracket Final: XE vs FCY,Xipto Esports,Fancy United,Open,0.439
+2026-12-11T07:47:21+00:00,1856031,2026-12-11T08:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Upper Bracket Final: XE vs FCY,Xipto Esports,Fancy United,Solver,0.408
+2026-12-11T07:47:21+00:00,1856031,2026-12-11T08:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Upper Bracket Final: XE vs FCY,Xipto Esports,Fancy United,Champion,0.484
+2026-12-11T07:47:21+00:00,1856036,2026-12-11T10:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Lower Bracket Semifinal: GODX vs SPE,GODX,Sharper Esport,Open,0.449
+2026-12-11T07:47:21+00:00,1856036,2026-12-11T10:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Lower Bracket Semifinal: GODX vs SPE,GODX,Sharper Esport,Solver,0.373
+2026-12-11T07:47:21+00:00,1856036,2026-12-11T10:00:00+00:00,VCT Pacific Kickoff: Southeast Asia - Qualifier 2027,Lower Bracket Semifinal: GODX vs SPE,GODX,Sharper Esport,Champion,0.416
+2026-12-11T07:47:21+00:00,1859184,2026-12-16T20:00:00+00:00,VCT Americas Kickoff - LATAM Final 2027,Grand final: 9z vs Leones,9z Team,Leones,Solver,0.382
+2026-12-11T07:47:21+00:00,1861230,2026-12-17T18:00:00+00:00,VCT Americas Kickoff: Last Chance Qualifier 2027,YFP vs ELE,YFP Gaming,Elevate,Open,0.678
+2026-12-11T07:47:21+00:00,1861230,2026-12-17T18:00:00+00:00,VCT Americas Kickoff: Last Chance Qualifier 2027,YFP vs ELE,YFP Gaming,Elevate,Solver,0.694
+2026-12-11T07:47:21+00:00,1861230,2026-12-17T18:00:00+00:00,VCT Americas Kickoff: Last Chance Qualifier 2027,YFP vs ELE,YFP Gaming,Elevate,Champion,0.678

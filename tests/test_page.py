@@ -1,3 +1,4 @@
+import json
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
@@ -110,14 +111,25 @@ def test_replay_lists_each_real_round_with_team_a_first_even_when_grid_spells_a_
     seg = lambda n, a, b: {"sequenceNumber": n, "teams": [a, b]}
     side = lambda i, s, won, kills, how="", first=False, plant=False: {"id": i, "side": s, "won": won, "kills": kills, "winType": how,
                                                                        "firstKill": first, "objectives": [{"type": "plantBomb"}] if plant else []}
-    state = {"games": [{"map": {"name": "corrode"}, "teams": [
+    state = {"games": [{"sequenceNumber": 1, "map": {"name": "corrode"}, "teams": [
         {"id": "1", "name": "MnM", "score": 1, "players": [{"name": "x", "kills": 3, "deaths": 2}]},
         {"id": "2", "name": "Sharper Esports", "score": 1, "players": [{"name": "y", "kills": 2, "deaths": 3}]}],
         "segments": [seg(2, side("1", "attacker", True, 4, "bombExploded", True, True), side("2", "defender", False, 2)),
                      seg(1, side("2", "attacker", False, 1), side("1", "defender", True, 5, "opponentEliminated"))]}]}
     out = page.replay(state, "Sharper Esport", "M&M")  # team A is Sharper, matched by its name; M&M is MnM at GRID
-    assert out[0]["map"] == "Corrode" and out[0]["score"] == [1, 1]
+    assert out[0]["map"] == "Corrode" and out[0]["game"] == 1 and out[0]["score"] == [1, 1]
     assert out[0]["players"] == [[["y", 2, 3]], [["x", 3, 2]]]
     # [winner, A attacked, how, planted, kills A, kills B, first kill by A], in round order
     assert out[0]["rounds"] == [[1, 1, 0, 0, 1, 5, 0], [1, 0, 1, 1, 2, 4, 0]]
     assert page.replay(state, "Someone", "Else") is None
+
+
+def test_tracks_keep_the_moving_part_of_rounds_recorded_from_the_start():
+    names = [f"p{i}" for i in range(10)]
+    snap = lambda s, rnd, x, dead=(): (f"2026-12-11T08:00:{s:02d}+00:00", rnd, json.dumps(
+        [["T", "attacker", n, x, 0.0, n not in dead, 100, "Jett", 1] for n in reversed(names)]))  # GRID's order doesn't matter
+    rows = [snap(0, 1, 0), snap(5, 1, 10), snap(10, 1, 2000), snap(15, 1, 4000), snap(20, 1, 5000, ["p3"])]
+    out = page.tracks(rows + [snap(30, 2, 0, names[:4]), snap(35, 2, 1, names[:4]), snap(40, 2, 2, names[:4]), snap(45, 2, 3, names[:4])], names)
+    assert list(out) == [0]  # round 2 was already half over
+    assert [m[0] for m in out[0]] == [0, 5, 10, 15]  # seconds, from just before they moved
+    assert out[0][0][1] == [10, 0, 1, 1] and out[0][-1][4] == [5000, 0, 0, 1]  # p3 is dead at the end

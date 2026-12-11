@@ -62,6 +62,7 @@ To download newer matches, copy `.env.example` to `.env`, add your
 uv run python champion.py 2025     # test all the models on one year (2 min)
 uv run python net.py train         # train the network on everything (6 min)
 uv run --env-file .env predict.py  # predict upcoming matches, saved in predictions.csv
+uv run python maps.py              # once: download the map pictures (not in git)
 uv run python page.py              # build web/index.html: bet against the bot
 ```
 

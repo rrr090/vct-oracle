@@ -11,7 +11,7 @@ node = shutil.which("node")
 
 
 def run(js):
-    code = f"const A = require({json.dumps(str(ARENA))}); let s = 5; A.setRandom(() => (s = (s * 16807) % 2147483647) / 2147483647);\n{js}"
+    code = f"const ARENA = {json.dumps(str(ARENA))}; const A = require({json.dumps(str(ARENA))}); let s = 5; A.setRandom(() => (s = (s * 16807) % 2147483647) / 2147483647);\n{js}"
     return json.loads(subprocess.run([node, "-e", code], capture_output=True, text=True, check=True, timeout=120).stdout)
 
 
@@ -55,3 +55,29 @@ let seed = null; for (let i = 0; i < 40 && seed === null; i++) seed = A.search(o
 const R = A.newRound({ ...o, seed }); while (!R.over) A.step(R, A.DT);
 console.log(JSON.stringify({ fits: A.fits(A.outcome(R), want, 2), seed }))""")
     assert out["seed"] is not None and out["fits"]
+
+
+@pytest.mark.skipif(not node, reason="needs Node")
+def test_on_every_real_map_both_teams_can_walk_to_every_site():
+    out = run("""console.log(JSON.stringify(A.NAMES.map(name => { const G = A.geo(name);
+  return { name, sites: G.sites.length - 1, spots: Math.min(...G.sites.slice(1).map(s => s.spots.length)), start: G.start.map(s => s.length),
+    far: Math.max(...G.sites.slice(1).flatMap(s => G.start.flat().map(([x, y]) => s.d[Math.floor(y * 2) * G.cw + Math.floor(x * 2)]))) }; })))""")
+    assert len(out) == 13
+    for m in out:
+        assert m["sites"] == (3 if m["name"] in ("Haven", "Lotus") else 2), m
+        assert m["spots"] >= 5 and min(m["start"]) >= 5 and m["far"] < 100, m  # 1e9 would mean no way there
+
+
+@pytest.mark.skipif(not node, reason="needs Node")
+def test_a_recorded_round_shows_players_where_they_really_were_and_who_died():
+    out = run("""const G = A.geo("Abyss"), [ax, bx, ay, by] = require(ARENA.replace("arena.js", "maps.js")).Abyss.game;
+const game = ([x, y]) => [(y * 2 - by) / ay, (x * 2 - bx) / ax];  // units to a game position
+const a = G.start[0][0], b = G.sites[1].at, rest = G.start[1][0];
+const row = (t, p, alive, kills) => [t, ...Array.from({ length: 10 }, (_, k) => k === 0 ? [...game(p), alive, 0] : k === 5 ? [...game(rest), 1, kills] : [...game(rest), 1, 0])];
+const R = A.recorded({ map: "Abyss", teams: [{ names: [..."abcde"] }, { names: [..."fghij"] }], attack: 0, winner: 1, how: 0, samples: [row(0, a, 1, 0), row(8, b, 1, 0), row(12, b, 0, 1)] });
+let through = 0; const u = R.units[0], at8 = [];
+while (!R.over) { A.step(R, A.DT); if (G.wall[Math.floor(u.y * 2) * G.cw + Math.floor(u.x * 2)]) through++; if (Math.abs(R.t - 8) < .02) at8.push(Math.hypot(u.x - b[0], u.y - b[1])); }
+console.log(JSON.stringify({ through, at8: Math.min(...at8), alive: u.alive, feed: R.feed.map(f => [f.by && f.by.name, f.v.name]), over: R.over }))""")
+    assert out["at8"] < .5 and out["through"] == 0  # at the site on time, and round the walls
+    assert not out["alive"] and out["feed"] == [["f", "a"]]
+    assert out["over"] == {"team": 1, "how": 0}
