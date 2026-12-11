@@ -8,6 +8,7 @@ from pathlib import Path
 
 import collect
 import history
+import live
 import predict
 import qualifiers
 import sim
@@ -32,6 +33,54 @@ def matches(done, upcoming):
                            "a": m["a_name"], "b": m["b_name"], "p": p, "strong": strong(p),
                            "best_of": m["wins_needed"] * 2 - 1, "bot": r["bot"], "won": m["a_won"], "score": maps_won(m)}
     return sorted(out.values(), key=lambda m: m["starts"])
+
+
+WIN = {"opponentEliminated": 0, "bombExploded": 1, "bombDefused": 2, "timeExpired": 3}  # how a round ended
+
+
+def replay(state, a_name, b_name=""):
+    """The real rounds of a finished match, from GRID, with team A first: [{map, score, players, rounds}].
+    players: [[name, kills, deaths] for each side]. A round: [winner (0 is A), A attacked (1/0), how it ended (WIN),
+    spike planted (1/0), kills by A, kills by B, first kill by A (1/0)]. None if GRID's teams don't match."""
+    out = []
+    for g in state.get("games") or []:
+        teams = g.get("teams") or []
+        if len(teams) != 2 or not g.get("segments"):
+            continue
+        key = [history.key(t["name"]) for t in teams]
+        k = key.index(history.key(a_name)) if history.key(a_name) in key else 1 - key.index(history.key(b_name)) if history.key(b_name) in key else None
+        if k is None:  # names differ, like "M&M" and "MnM": then the other team's name must match
+            return None
+        ta, tb = teams[k], teams[1 - k]
+        rounds = []
+        for seg in sorted(g["segments"], key=lambda x: x["sequenceNumber"]):
+            side = {t["id"]: t for t in seg["teams"]}
+            a, b = side.get(ta["id"]), side.get(tb["id"])
+            if not a or not b:
+                continue
+            w = a if a["won"] else b
+            attacker = a if a["side"] == "attacker" else b
+            planted = any(o["type"] == "plantBomb" for o in attacker.get("objectives") or [])
+            rounds.append([0 if a["won"] else 1, int(a["side"] == "attacker"), WIN.get(w.get("winType"), 0), int(planted),
+                           a.get("kills") or 0, b.get("kills") or 0, int(bool(a.get("firstKill")))])
+        out.append({"map": ((g.get("map") or {}).get("name") or "").title(), "score": [ta.get("score"), tb.get("score")], "rounds": rounds,
+                    "players": [[[p["name"], p.get("kills"), p.get("deaths")] for p in t.get("players") or []] for t in (ta, tb)]})
+    return out or None
+
+
+def replays(db, done, shown):
+    """{match id: real rounds} for the finished matches on the page that GRID has round by round."""
+    info, out = {str(m["id"]): m for m in done}, {}
+    for s in shown:
+        m = info.get(s["id"])
+        if s["won"] is None or not m:
+            continue
+        sid = live.grid_id(db, m)
+        row = sid and db.execute("select json from grid_rounds where id = ?", (sid,)).fetchone()
+        r = row and replay(json.loads(row[0]), m["a_name"], m["b_name"])
+        if r:
+            out[s["id"]] = r
+    return out
 
 
 def maps_won(m):
@@ -234,6 +283,7 @@ if __name__ == "__main__":
            "ranking": ranking(done, db), "odds": sim.odds(done, upcoming, db)}
     moves, since = remember_ranking([t["team"] for t in out["ranking"]])
     out["moves_since"] = since
+    out["replays"] = replays(db, done, shown)
     for t in out["ranking"]:
         if since:
             t["move"] = moves[t["team"]]
@@ -246,4 +296,4 @@ if __name__ == "__main__":
     text = json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     page = (WEB / "template.html").read_text(encoding="utf-8").replace("__DATA__", text)
     (WEB / "index.html").write_text(page, encoding="utf-8")
-    print(f"web/index.html: {len(out['matches'])} matches, {len(out['ranking'])} teams, {len(out['odds'])} brackets")
+    print(f"web/index.html: {len(out['matches'])} matches, {len(out['ranking'])} teams, {len(out['odds'])} brackets, {len(out['replays'])} real replays")

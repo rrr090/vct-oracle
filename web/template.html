@@ -332,6 +332,9 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 
 .atouch { display: flex; align-items: center; gap: 12px; margin: 12px 0; user-select: none; -webkit-user-select: none; }
 .astick { width: 120px; height: 120px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line2); display: grid; place-items: center; touch-action: none; }
 .astick i { width: 48px; height: 48px; border-radius: 50%; background: var(--ink3); pointer-events: none; }
+.areal { padding: 12px 14px; margin-top: 12px; }
+.acols2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+.areal .b .dot { background: var(--red); } .arow.head { color: var(--ink2); font-size: 13px; } .rteam { font-weight: 700; } .rteam.t0 { color: var(--mint); } .rteam.t1 { color: var(--red); }
 .afire, .ause { min-width: 84px; min-height: 64px; font-size: 17px; touch-action: none; }
 
 @media (max-width: 1040px) and (min-width: 761px) {
@@ -372,7 +375,7 @@ footer { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; font-size: 
   input[type=search] { min-width: 0; width: 100%; }
   .arena { padding: 8px; } .aboard { gap: 6px; } .aname b { font-size: 14px; } .ateam .logo { --z: 26px !important; } .ascore { font-size: 28px; }
   .asub { font-size: 11px; white-space: normal; } .aside { font-size: 10px; }
-  .acols { grid-template-columns: 1fr 1fr; } .afeed { grid-column: 1 / -1; } .arow { grid-template-columns: 8px minmax(0,1fr) 30px 30px; gap: 5px; font-size: 13px; }
+  .acols { grid-template-columns: 1fr 1fr; } .afeed { grid-column: 1 / -1; } .acols2 { grid-template-columns: 1fr; } .arow { grid-template-columns: 8px minmax(0,1fr) 30px 30px; gap: 5px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .chip.live::before { animation: none; } }
 </style>
@@ -722,7 +725,7 @@ function matchPage(id) {
   const m = byId[id];
   if (!m) return [el("h1", "", "Match not found"), link("#/", "link", "Back to matches")];
   const page = [link("#/", "back", "‹ All matches"), hero(m, false), picker(m)];
-  { const a = el("div", "actions", started(m) ? null : calendarBtn(m), link(`#/sim/${m.id}`, "star", over(m) ? "▶ Play it again with bots" : "▶ Watch bots play it out")); a.style.cssText = "justify-content:center;margin-top:10px"; page.push(a); }
+  { const a = el("div", "actions", started(m) ? null : calendarBtn(m), link(`#/sim/${m.id}`, "star", (D.replays || {})[m.id] ? "▶ Replay the real match" : over(m) ? "▶ Play it again with bots" : "▶ Watch bots play it out")); a.style.cssText = "justify-content:center;margin-top:10px"; page.push(a); }
   if (!over(m) && m.best_of > 1) page.push(el("h2", "", "Likely scores"), scoresBox(m),
     el("p", "note", "Worked out from the bot's chances, map by map. The brighter one is the most likely."));
   if (m.why && !over(m)) page.push(el("h2", "", "Why the bot thinks so"), reasons(m));
@@ -1019,6 +1022,7 @@ function aboutPage() {
     p("Face-off (under Teams) lets you put any two top-league teams against each other and see who the bot would back today. Follow a team from its page and the My teams button on Matches shows only their matches."),
     p("An upset is a match the bot's favourite lost when the bot gave it 65% or more. The small squares next to a team are its last results, oldest on the left: green is a win, red a loss. In the power ranking, ▲ and ▼ show how many places a team moved in the last week, often after a roster change."),
     el("h2", "", "Simulator and Play"),
+    p("For finished matches, Replay the real match plays every round the way it really ended: who won, how (elimination, spike, defuse or time), the kills on each side and first blood, with the real players' names and the real scoreboard. The bot searches thousands of simulated rounds for one that ends exactly like the real one; where players walk is made up, and it's drawn on Quarry, not the real map. With Autoplay on, the next real match starts by itself."),
     p("On any match page, Watch bots play it out plays the match on Quarry, a made-up map, with simple bots in each team's colours. Each team's aim is set so it wins a map as often as the bot expects, so the favourite usually wins, but not always: run it again and the story changes. Play puts you on a team: first to 7 rounds, with four bots on your side."),
     p("On a match page, Likely scores turns the bot's chance into the chance of each final score, like 2-0 or 2-1. Add to calendar saves the match to your calendar. To jump to any team, type in the search box at the top (or press /)."),
     el("p", "", "Want every detail, with all the tests? ", link("guide.html", "link", "Read the full guide"), "."))];
@@ -1065,7 +1069,9 @@ function simRoute() {  // a match played out by bots: a real fixture, or any two
   }
   const m = byId[part[2]];
   if (!m) return [el("h1", "", "Match not found"), link("#/", "link", "Back to matches")];
-  return ArenaPages.simPage({ a: m.a, b: m.b, p: m.p, bestOf: m.best_of, back: `#/match/${m.id}`, backText: "‹ Back to the match" });
+  const real = M.filter(x => (D.replays || {})[x.id]).sort((x, y) => x.starts.localeCompare(y.starts)), i = real.indexOf(m);
+  return ArenaPages.simPage({ a: m.a, b: m.b, p: m.p, bestOf: m.best_of, back: `#/match/${m.id}`, backText: "‹ Back to the match",
+    replay: (D.replays || {})[m.id], next: i >= 0 && real[i + 1] ? `#/sim/${real[i + 1].id}` : null });
 }
 const playing = () => /^#\/(sim|play)\b/.test(location.hash);  // don't redraw these pages on a timer: it would stop the game
 let keys = null;  // the current page's keyboard shortcuts

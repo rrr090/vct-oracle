@@ -101,6 +101,10 @@ ideas are tested, a few will look good by chance.
   much over thousands of simulated rounds, so each team's aim can be set to give the bot's chance for the match.
   In 400 simulated best-of-3s where the bot said 70%, the favourite won 75%. Sides are balanced (attack wins about
   50% between equal teams). The same engine runs a small game where you play one of the five.
+- **Real replays.** For finished matches, GRID's round data (winner, how the round ended, plant, kills per team, first
+  kill) is replayed: each round is searched for among simulated rounds with a fixed seed until one ends exactly like
+  the real one (116 of 125 rounds tested matched exactly, the rest within one kill), then that seed is played on screen.
+  Positions are made up, and the real map is only named: the drawing is the made-up map.
 
 ## What I learned and the limits
 

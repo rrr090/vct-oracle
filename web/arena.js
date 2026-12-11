@@ -29,7 +29,8 @@ const Arena = (() => {
   const T = { hold: 1.8, flash: .3, hear: 3 };  // a still player aims better; how often a flash blinds
   const DT = 1 / 30, ROUND = 100, SPIKE = 40, PLANT = 4, DEFUSE = 7, SPEED = 4.2, SIGHT = 30, R0 = 0.36;
 
-  let rnd = Math.random;
+  let dice = Math.random, rnd = dice;
+  const seeded = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const pick = a => a[Math.floor(rnd() * a.length)];
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -102,10 +103,12 @@ const Arena = (() => {
     return p.slice();
   };
 
-  // o: { teams: [{ names, skill }, { names, skill }], attack: team index, human: true if team 0 player 0 is you }
+  // o: { teams: [{ names, skill }, { names, skill }], attack: team index, human: true if team 0 player 0 is you,
+  //      seed: the same seed plays the same round again }
   function newRound(o) {
-    const R = { t: 0, attack: o.attack, defend: 1 - o.attack, units: [], over: null, why: "", go: false, goAt: 15 + rnd() * 30,
-                site: rnd() < .5 ? 1 : 2, shots: [], feed: [], alert: [null, -1, -1], flashed: false, flashes: [], human: !!o.human };
+    rnd = o.seed != null ? seeded(o.seed) : dice;
+    const R = { t: 0, attack: o.attack, defend: 1 - o.attack, units: [], over: null, why: "", go: false, goAt: o.late ? 84 + rnd() * 12 : 15 + rnd() * 30, save: !!o.save,
+                site: rnd() < .5 ? 1 : 2, shots: [], feed: [], alert: [null, -1, -1], flashed: false, flashes: [], human: !!o.human, rng: rnd };
     for (const k of [0, 1]) {
       const tiles = spawnTiles(k === o.attack ? [19, 27, 28, 29] : [19, 2, 28, 4]);
       for (let i = 0; i < 5; i++) R.units.push(unit(k, i, o.teams[k].names[i], o.teams[k].skill, ...tiles[i], o.human && k === 0 && i === 0));
@@ -132,7 +135,8 @@ const Arena = (() => {
     Object.assign(sp, { planted: true, carrier: null, timer: SPIKE });
     R.units.forEach(x => { if (x.team === R.attack) x.spot = near([sp.x, sp.y], 3 + rnd() * 3); });  // watch the spike
   }
-  function end(R, team, why) { if (!R.over) { R.over = { team, why }; } }
+  const HOW = { "won the fight": 0, "the spike went off": 1, "defused the spike": 2, "held until time ran out": 3 };  // as in the real data
+  function end(R, team, why) { if (!R.over) { R.over = { team, why, how: HOW[why] }; } }
   function hurt(R, by, v, dmg) {
     v.hp -= dmg;
     if (v.hp > 0) return;
@@ -191,6 +195,8 @@ const Arena = (() => {
       return walk(u, R.go || sp.planted ? u.spot : u.stage, dt);
     }
     if (sp.planted) {
+      const att = R.units.filter(x => x.alive && x.team === R.attack).length, def = R.units.filter(x => x.alive && x.team === R.defend).length;
+      if (R.defuser !== u && R.save && (sp.timer < DEFUSE + 3 || def < att)) return walk(u, u.hide || (u.hide = near(c([23, 3]), 2)), dt);  // save: back to spawn
       if (dist(u, sp) < .7 && (!R.defuser || R.defuser === u || !R.defuser.alive)) {
         R.defuser = u; u.still += dt; sp.defuse += dt;
         if (sp.defuse >= DEFUSE) end(R, R.defend, "defused the spike");
@@ -237,6 +243,7 @@ const Arena = (() => {
   }
   function step(R, dt, keys) {
     if (R.over) return;
+    rnd = R.rng;  // each round keeps its own dice, so a round found in the background plays the same on screen
     R.t += dt;
     const U = R.units, sp = R.spike;
     for (const u of U) if (u.alive) u.sees = U.filter(e => e.alive && e.team !== u.team && dist(u, e) < SIGHT && clear(u.x, u.y, e.x, e.y));
@@ -275,6 +282,27 @@ const Arena = (() => {
     if (!alive(R.defend)) end(R, R.attack, "won the fight");
     else if (!alive(R.attack) && !sp.planted) end(R, R.defend, "won the fight");
     else if (!sp.planted && R.t >= ROUND) end(R, R.defend, "held until time ran out");
+  }
+
+  // ---- a round that ends the way a real one did ----
+  // want: { winner, attack, how, planted, kills: [by team 0, by team 1], first: team with the first kill }
+  function outcome(R) {
+    return { winner: R.over.team, how: R.over.how, planted: R.spike.planted ? 1 : 0,
+             kills: [0, 1].map(k => R.feed.filter(f => f.by.team === k).length), first: R.feed.length ? R.feed[0].by.team : -1 };
+  }
+  function fits(got, want, level) {  // level 3: everything; 2: kills within one; 1: who won and how; 0: who won
+    if (got.winner !== want.winner) return false;
+    if (level >= 1 && (got.how !== want.how || got.planted !== want.planted)) return false;
+    if (level >= 2 && (want.first >= 0 && got.first !== want.first || got.kills.some((k, i) => Math.abs(k - want.kills[i]) > 1))) return false;
+    return level < 3 || got.kills.every((k, i) => k === want.kills[i]);
+  }
+  function search(o, want, tries, level) {  // a seed whose round ends like want, or null after this many tries
+    for (let i = 0; i < tries; i++) {
+      const seed = (Math.random() * 2 ** 31) | 0, R = newRound({ ...o, seed });
+      while (!R.over) step(R, DT);
+      if (fits(outcome(R), want, level)) return seed;
+    }
+    return null;
   }
 
   // ---- drawing ----
@@ -394,7 +422,7 @@ const Arena = (() => {
   }
   function playRound(M) { while (!M.round.over) step(M.round, DT); return endRound(M); }  // the rest of this round, without drawing
 
-  return { W, H, MAP, DT, newMatch, endRound, playRound, SITES, newRound, step, draw, skills, mapWin, firstTo, calibrate, T, setRandom: f => { rnd = f; }, ROUND, SPIKE };
+  return { W, H, MAP, DT, newMatch, endRound, playRound, newRound, search, outcome, fits, SITES, newRound, step, draw, skills, mapWin, firstTo, calibrate, T, setRandom: f => { dice = rnd = f; }, ROUND, SPIKE };
 })();
 // ---- the two pages. They use the site's own helpers (el, link, logo, TEAMS, D), which exist by the time a page is shown. ----
 const ArenaPages = (() => {
@@ -420,7 +448,7 @@ const ArenaPages = (() => {
     const rosters = [0, 1].map(k => el("div", "panel aroster " + (k ? "b" : "a")));
     const feed = el("div", "panel afeed");
     const root = [el("article", "panel arena", board, stage), opts.controls || null,
-      el("div", "acols", rosters[0], rosters[1], feed)].filter(Boolean);
+      el("div", "acols", rosters[0], rosters[1], feed), opts.extra || null].filter(Boolean);
     let s = 0, dpr = 1, lastList = 0;
     const fit = () => {
       const w = stage.clientWidth;
@@ -432,7 +460,7 @@ const ArenaPages = (() => {
       cv.width = A.W * s * dpr; cv.height = A.H * s * dpr; cv.style.width = A.W * s + "px"; cv.style.height = A.H * s + "px";
     };
     const say = (text, sub = "", keep = false) => {
-      banner.replaceChildren(el("b", "", text), sub ? el("span", "", sub) : null); banner.classList.toggle("on", !!text); banner.classList.toggle("keep", keep);
+      banner.replaceChildren(...[el("b", "", text), sub ? el("span", "", sub) : null].filter(Boolean)); banner.classList.toggle("on", !!text); banner.classList.toggle("keep", keep);
     };
     function update(M, fog = null) {
       fit(); cv.match = M;  // handy when testing
@@ -445,7 +473,7 @@ const ArenaPages = (() => {
       });
       mid.firstChild.textContent = `${M.score[0]} : ${M.score[1]}`;
       const sp = R.spike, clock = sp.planted ? `Spike ${Math.max(0, sp.timer).toFixed(0)}s` : mmss(Math.max(0, A.ROUND - R.t));
-      mid.lastChild.textContent = `${M.o.bestOf > 1 ? `Map ${M.maps.length + 1} · ` : ""}${A.MAP} · Round ${M.n + 1} · ${clock}`;
+      mid.lastChild.textContent = `${M.o.bestOf > 1 ? `Map ${M.maps.length + 1} · ` : ""}${M.mapName ? M.mapName + " (real)" : A.MAP} · Round ${M.n + 1} · ${clock}`;
       mid.lastChild.classList.toggle("hot", sp.planted);
       const now = performance.now();
       if (now - lastList < 200) return;
@@ -466,8 +494,21 @@ const ArenaPages = (() => {
   }
   const winText = (M, names, w) => `${names[w]} win the round`;
 
-  // ---- watch: the bot's match, played by bots ----
-  function simPage(o) {  // o: { a, b, p, bestOf, back, backText, what }
+  // ---- watch: a real match round by round, or the bot's match played by bots ----
+  let mode = "real";
+  function simPage(o) {  // o: { a, b, p, bestOf, back, backText, replay (real rounds, or none), next (the next replay's address) }
+    const real = o.replay && mode === "real";
+    const pickMode = o.replay ? seg([["real", "Real rounds"], ["bots", "Bots decide"]], real ? "real" : "bots", x => { mode = x; render(); }) : null;
+    const head = [link(o.back, "back", o.backText), el("h1", "", `${o.a} vs ${o.b}`)];
+    if (real) return head.concat(el("p", "lead", `A replay of the real match. Every round ends the way it really did: who won, how (elimination, spike, defuse or time), the kills on each side and who got first blood. Where the players move is made up, and it's drawn on Quarry, our own map: the real ${o.replay.length > 1 ? "maps were" : "map was"} ${o.replay.map(m => m.map).join(", ")}.`),
+      el("div", "controls", pickMode), ...realPage(o));
+    return head.concat(botsLead(o), pickMode ? el("div", "controls", pickMode) : null, ...botsPage(o)).filter(Boolean);
+  }
+  function botsLead(o) {
+    const k = A.skills(o.p, o.bestOf), sure = pct(Math.max(k.q, 1 - k.q));
+    return el("p", "lead", `Bots play it out on Quarry, a made-up map, round by round. They're not the real players: each team's aim is set so it wins a map as often as the bot expects (${sure} for ${[o.a, o.b][k.q >= .5 ? 0 : 1]}${o.bestOf > 1 ? `, best of ${o.bestOf}` : ""}). Run it again and you'll get a different story.`);
+  }
+  function botsPage(o) {
     const names = [o.a, o.b], k = A.skills(o.p, o.bestOf);
     let M, v, speed = 3, paused = false, between = 0, acc = 0, last = 0;
     const btn = (text, f, cls = "btn ghost") => { const b = el("button", cls, text); b.type = "button"; b.onclick = f; return b; };
@@ -502,10 +543,95 @@ const ArenaPages = (() => {
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-    const sure = pct(Math.max(k.q, 1 - k.q));
-    return [link(o.back, "back", o.backText), el("h1", "", `${o.a} vs ${o.b}`),
-      el("p", "lead", `Bots play it out on Quarry, a made-up map, round by round. They're not the real players: each team's aim is set so it wins a map as often as the bot expects (${sure} for ${names[k.q >= .5 ? 0 : 1]}${o.bestOf > 1 ? `, best of ${o.bestOf}` : ""}). Run it again and you'll get a different story.`),
-      ...v.root];
+    return v.root;
+  }
+
+  // the real match: each round is searched for in the background (a seed whose round ends like the real one), then shown
+  const HOWTEXT = ["won the fight", "the spike went off", "defused the spike", "held until time ran out"];
+  const LEVELS = [[3, 300], [2, 150], [1, 150], [0, Infinity]];  // match everything, then a little less, then less
+  let autoplay = true;
+  function realPage(o) {
+    const data = o.replay, names = [o.a, o.b];
+    const S = { o: { bestOf: o.bestOf }, wins: [0, 0], score: [0, 0], n: 0, maps: [], kills: null, round: null, mapName: "", over: null };
+    let v, speed = 3, paused = false, between = 0, acc = 0, last = 0, mi = 0, ri = 0, next = null, hunt = null, waiting = false, leaving = 0;
+    const btn = (text, f, cls = "btn ghost") => { const b = el("button", cls, text); b.type = "button"; b.onclick = f; return b; };
+    const five5 = (m, k) => { const ps = (data[m].players[k] || []).map(p => p[0]).slice(0, 5); while (ps.length < 5) ps.push(`${(TEAMS[names[k]] || {}).tag || names[k]} ${ps.length + 1}`); return ps; };
+    const setup = (m, r) => {
+      const x = data[m].rounds[r], want = { winner: x[0], attack: x[1] ? 0 : 1, how: x[2], planted: x[3], kills: [Math.min(5, x[4]), Math.min(5, x[5])], first: x[6] ? 0 : 1 };
+      return { want, o: { teams: [{ names: five5(m, 0), skill: want.winner === 0 ? .4 : 0 }, { names: five5(m, 1), skill: want.winner === 1 ? .4 : 0 }], attack: want.attack, late: want.how === 3, save: want.how === 1 } };
+    };
+    const after = (m, r) => r + 1 < data[m].rounds.length ? [m, r + 1] : m + 1 < data.length ? [m + 1, 0] : null;
+    const hunt4 = at => { next = null; hunt = at ? { m: at[0], r: at[1], ...setup(...at), level: 0, tries: 0 } : null; };
+    const work = n => {  // a few more tries at the round being searched for
+      if (!hunt) return;
+      const [level, cap] = LEVELS[hunt.level], seed = A.search(hunt.o, hunt.want, n, level);
+      if (seed !== null) { next = { m: hunt.m, r: hunt.r, seed, o: hunt.o }; hunt = null; return; }
+      if ((hunt.tries += n) >= cap) { hunt.level++; hunt.tries = 0; }
+    };
+    const show = x => {  // put a found round on screen and start looking for the one after it
+      mi = x.m; ri = x.r; waiting = false;
+      if (S.mapName !== data[mi].map) { S.mapName = data[mi].map; stats(); }
+      S.round = A.newRound({ ...x.o, seed: x.seed });
+      hunt4(after(mi, ri));
+    };
+    const tally = text => {  // the real result of round ri: count it, and say so
+      const w = data[mi].rounds[ri][0];
+      countKills(S); S.score[w]++; S.n++;
+      if (ri < data[mi].rounds.length - 1) { if (text) { v.say(`${names[w]} win the round`, SAY[HOWTEXT[data[mi].rounds[ri][2]]] || ""); between = speed >= 10 ? .5 : 1.3; } return; }
+      const mw = S.score[0] > S.score[1] ? 0 : 1, sc = `${S.score[0]}-${S.score[1]}`;
+      S.maps.push({ score: S.score.slice(), winner: mw }); S.wins[mw]++;
+      S.score = [0, 0]; S.n = 0; S.kills = null;
+      if (mi === data.length - 1) {
+        S.over = { team: mw };
+        v.say(`${names[mw]} win ${S.wins[mw]}-${S.wins[1 - mw]}`, data.map(m => `${m.map} ${m.score[0]}-${m.score[1]}`).join(", ") + (o.next && autoplay ? ". Next real match in a moment." : ". That's how it really went."), true);
+        if (o.next && autoplay) leaving = 6;
+        return;
+      }
+      v.say(`${names[mw]} take ${data[mi].map}`, sc); between = 2.4;
+    };
+    const skipRound = () => { if (S.over || waiting) return; while (!S.round.over) A.step(S.round, A.DT); tally(true); waiting = true; };
+    const skipMap = () => {
+      if (S.over) return;
+      const m = mi;
+      if (!waiting) { tally(false); waiting = true; }  // this round
+      while (!S.over && mi === m && ri < data[m].rounds.length - 1) { ri++; tally(false); }  // the rest of the map, straight from the data
+      if (!S.over) { between = 2.4; hunt4(after(m, data[m].rounds.length - 1)); }
+    };
+    const pause = btn("Pause", () => { paused = !paused; pause.textContent = paused ? "Play" : "Pause"; });
+    const speeds = el("div", "seg");
+    for (const x of [1, 3, 10]) { const b = el("button", "", x + "×"); b.type = "button"; b.setAttribute("aria-pressed", x === speed); b.onclick = () => { speed = x; speeds.querySelectorAll("button").forEach(y => y.setAttribute("aria-pressed", y === b)); }; speeds.append(b); }
+    const auto = el("button", "star", "Autoplay next match"); auto.type = "button"; auto.setAttribute("aria-pressed", autoplay);
+    auto.onclick = () => { autoplay = !autoplay; auto.setAttribute("aria-pressed", autoplay); if (!autoplay) leaving = 0; };
+    const controls = el("div", "actions abar", pause, speeds, btn("Skip round", skipRound), btn("Skip map", skipMap), el("span", "grow"), o.next ? auto : null);
+    const board = el("div", "panel areal");
+    function stats() {  // the real scoreboard of this map, from GRID
+      const d = data[mi];
+      board.replaceChildren(el("div", "ahead", `Real scoreboard · ${d.map} ${d.score[0]}-${d.score[1]}`), el("div", "acols2", ...[0, 1].map(k =>
+        el("div", k ? "b" : "", el("div", "arow head", el("span"), el("span", "rteam t" + k, names[k]), el("span", "k", "K"), el("span", "k", "D")), ...(d.players[k] || []).map(([n, kills, deaths]) => el("div", "arow", el("span", "dot"), el("span", "who", n), el("span", "k num", `${kills ?? "-"}`), el("span", "k num", `${deaths ?? "-"}`)))))));
+    }
+    v = view(names, { controls, extra: board });
+    hunt4([0, 0]);
+    for (let i = 0; i < 8 && !next; i++) work(15);  // the first round now, if it's quick to find
+    if (next) show(next);
+    else { S.round = A.newRound(setup(0, 0).o); waiting = true; }
+    const frame = now => {
+      if (!v.cv.isConnected) return;
+      const real = Math.min(.1, (now - (last || now)) / 1000); last = now;
+      if (!next) work(2);  // keep searching, a little each frame
+      if (leaving > 0 && (leaving -= real) <= 0 && autoplay) { location.hash = o.next; return; }
+      if (!paused && !S.over) {
+        if (between > 0) { between -= real; if (between <= 0) v.say(""); }
+        else if (waiting) { if (next) { v.say(""); show(next); } else v.say("Getting the next round ready…"); }
+        else {
+          acc += real * speed;
+          while (acc >= A.DT) { A.step(S.round, A.DT); acc -= A.DT; if (S.round.over) { tally(true); waiting = true; acc = 0; break; } }
+        }
+      }
+      v.update(S);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    return v.root;
   }
 
   // ---- play: you are one of the five ----
@@ -615,6 +741,6 @@ const ArenaPages = (() => {
     if (touchBar) out.splice(1, 0, touchBar);
     return out;
   }
-  return { simPage, playPage };
+  return { simPage, playPage, mode: x => { mode = x; } };
 })();
 if (typeof module !== "undefined") module.exports = Arena;

@@ -45,3 +45,13 @@ let n = 0, k = {};
 while (!M.over) { if (n++ % 15 === 0) k = { mx: Math.cos(n), my: Math.sin(n), aim: n, fire: n % 2 === 0, use: n % 3 === 0 }; A.step(M.round, A.DT, k); if (M.round.over) A.endRound(M); }
 console.log(JSON.stringify(M.maps[0].score))""")
     assert max(out) == 7
+
+
+@pytest.mark.skipif(not node, reason="needs Node")
+def test_a_round_found_to_end_like_a_real_one_plays_the_same_again_from_its_seed():
+    out = run("""const want = { winner: 1, attack: 0, how: 2, planted: 1, kills: [3, 5], first: 0 };
+const o = { teams: [{ names: [..."abcde"], skill: 0 }, { names: [..."fghij"], skill: .4 }], attack: 0 };
+let seed = null; for (let i = 0; i < 40 && seed === null; i++) seed = A.search(o, want, 50, 2);
+const R = A.newRound({ ...o, seed }); while (!R.over) A.step(R, A.DT);
+console.log(JSON.stringify({ fits: A.fits(A.outcome(R), want, 2), seed }))""")
+    assert out["seed"] is not None and out["fits"]

@@ -151,6 +151,7 @@ if __name__ == "__main__":
         try:
             collect.grid_list(db)
             collect.details(db, 100)
+            collect.rounds(db, 40)  # round by round, for the replays on the page
         except Exception as e:  # nice to have: predict without it
             print(f"GRID skipped: {e}")
     done, upcoming = history.load(upcoming=True)
