@@ -81,6 +81,11 @@ Many ideas did not work:
 | Training on the GPU | Nearly 3 times slower |
 | Qualifiers: trust a team's old rating less after a roster change or a break of 45+ days | About 0.001 better, within luck; worse in the 2025-26 offseason |
 | Qualifiers: a separate, less sure scale for October to January | Better in 2024-25, worse in 2025-26 and 2026-27 |
+| Solver: a team that swaps 3 or more players at once starts as a new team | Worse in every year from 2023 to 2026, most at Kickoff |
+| Solver: a strength for each region, added to each team's | Worse on the 179 international matches of 2023-25 |
+| Champion: weights or a confidence scale fitted on earlier years, also separate ones for Kickoff or best-of-5 | No better than equal weights; the Kickoff weights were worse |
+| Qualifiers: player form from GRID damage and kill-death difference per round | About 0.001 better, within luck; worse from October to January |
+| Qualifiers: other Solver settings for smaller leagues (half-life 140 or 560 days, other pulls) | All within 0.001 of the current settings |
 
 I list these because a reader can only judge the gains if they know how many ideas were tried. When many
 ideas are tested, a few will look good by chance.
