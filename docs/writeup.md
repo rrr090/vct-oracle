@@ -86,6 +86,7 @@ Many ideas did not work:
 | Champion: weights or a confidence scale fitted on earlier years, also separate ones for Kickoff or best-of-5 | No better than equal weights; the Kickoff weights were worse |
 | Qualifiers: player form from GRID damage and kill-death difference per round | About 0.001 better, within luck; worse from October to January |
 | Qualifiers: other Solver settings for smaller leagues (half-life 140 or 560 days, other pulls) | All within 0.001 of the current settings |
+| 14 round habits from GRID, for top leagues and qualifiers: pistol rounds, rounds after the first kill (won or lost), post-plant, retakes, attack side, coming back from behind at half, close maps, how much the top fragger carries, multi-kill rounds, headshot rate, damage per kill, consistency | None helped by more than 0.0012; all together made things worse. Most of them measure team strength again (correlation with the model's opinion up to 0.7) |
 
 I list these because a reader can only judge the gains if they know how many ideas were tried. When many
 ideas are tested, a few will look good by chance.
