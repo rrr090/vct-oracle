@@ -87,6 +87,8 @@ Many ideas did not work:
 | Qualifiers: player form from GRID damage and kill-death difference per round | About 0.001 better, within luck; worse from October to January |
 | Qualifiers: other Solver settings for smaller leagues (half-life 140 or 560 days, other pulls) | All within 0.001 of the current settings |
 | 14 round habits from GRID, for top leagues and qualifiers: pistol rounds, rounds after the first kill (won or lost), post-plant, retakes, attack side, coming back from behind at half, close maps, how much the top fragger carries, multi-kill rounds, headshot rate, damage per kill, consistency | None helped by more than 0.0012; all together made things worse. Most of them measure team strength again (correlation with the model's opinion up to 0.7) |
+| The map veto from the Kaggle draft data: which maps, who picked them, and each team's record on them | A team's past record on a map did not predict its results there (the weight turned negative in 2025 and 2026). The team that picked a map won 52.6% of those maps, but in a best-of-3 each team picks one, so it cancels out. No allowed source gives the veto before a match anyway |
+| Pick and ban habits, as a sign of what teams know from practice | No effect on single maps or deciders |
 
 I list these because a reader can only judge the gains if they know how many ideas were tried. When many
 ideas are tested, a few will look good by chance.
@@ -125,6 +127,9 @@ ideas are tested, a few will look good by chance.
 - 2026 was not fully untouched, because an early version was also tested on it. The experience edge has not
   had a fresh test yet. The 2027 Kickoff, expected to start on January 14, will be the first. Every prediction is saved
   with its time in `predictions.csv`.
+- Lineups matter a little. With the five who really played instead of the team's last five, the Solver was 0.0012
+  better over all 2025-26 top-league series and 0.007 better on the one in five where the lineup had changed. The
+  page uses each day's PandaScore roster; GRID shows the real five only once a match is live.
 - Coins are a noisy score. The Solver ended 2026 with the most coins (1,688) without the best log loss.
 
 ## Skills shown
