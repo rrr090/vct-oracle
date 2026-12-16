@@ -92,6 +92,7 @@ Many ideas did not work:
 | Player age, from PandaScore birthdays (average and youngest of the five) | Younger teams did better than expected in 2023 and 2024 but not in 2025. Fitted on earlier years: 0.003 better in 2024, 0.001 worse in 2025 |
 | Shared nationality or language in the five, from PandaScore | No steady link with the Champion's mistakes; slightly worse in both test years |
 | Less (or more) confidence in the weeks after a new patch, from PandaScore's patch for each match | The fitted change flips from year to year; no gain |
+| Main agents in the patch's meta: each player's agents over their last 20 maps, against how often pros picked each agent earlier on the same patch. Tried as the five's average fit, the worst player's fit, players whose top agent is picked under 10% of the time, and how much the fit fell since the meta two months before | None helped: 0.002 to 0.005 worse in 2024, within 0.0004 in 2025, no better at Kickoff. Meta fit alone hardly goes with winning (correlation -0.06 to +0.05). Pros follow the meta: only 35% have the same top agent as four months before, so a team with mains out of meta is rare |
 
 I list these because a reader can only judge the gains if they know how many ideas were tried. When many
 ideas are tested, a few will look good by chance.
