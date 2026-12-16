@@ -70,8 +70,9 @@ def test_on_every_real_map_both_teams_can_walk_to_every_site():
 
 @pytest.mark.skipif(not node, reason="needs Node")
 def test_a_recorded_round_shows_players_where_they_really_were_and_who_died():
-    out = run("""const G = A.geo("Abyss"), [ax, bx, ay, by] = require(ARENA.replace("arena.js", "maps.js")).Abyss.game;
-const game = ([x, y]) => [(y * 2 - by) / ay, (x * 2 - bx) / ax];  // units to a game position
+    out = run("""const G = A.geo("Abyss"), [[ma, mb, mc], [md, me, mf]] = require(ARENA.replace("arena.js", "maps.js")).ARENA_MAPS.Abyss.game;
+const game = ([x, y]) => { const u = x * 2 - mc, v = y * 2 - mf, det = ma * me - mb * md;  // units to a game position (undo the map's fit)
+  return [(me * u - mb * v) / det, (ma * v - md * u) / det]; };
 const a = G.start[0][0], b = G.sites[1].at, rest = G.start[1][0];
 const row = (t, p, alive, kills) => [t, ...Array.from({ length: 10 }, (_, k) => k === 0 ? [...game(p), alive, 0] : k === 5 ? [...game(rest), 1, kills] : [...game(rest), 1, 0])];
 const R = A.recorded({ map: "Abyss", teams: [{ names: [..."abcde"] }, { names: [..."fghij"] }], attack: 0, winner: 1, how: 0, samples: [row(0, a, 1, 0), row(8, b, 1, 0), row(12, b, 0, 1)] });
