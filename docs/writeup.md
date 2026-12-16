@@ -89,6 +89,9 @@ Many ideas did not work:
 | 14 round habits from GRID, for top leagues and qualifiers: pistol rounds, rounds after the first kill (won or lost), post-plant, retakes, attack side, coming back from behind at half, close maps, how much the top fragger carries, multi-kill rounds, headshot rate, damage per kill, consistency | None helped by more than 0.0012; all together made things worse. Most of them measure team strength again (correlation with the model's opinion up to 0.7) |
 | The map veto from the Kaggle draft data: which maps, who picked them, and each team's record on them | A team's past record on a map did not predict its results there (the weight turned negative in 2025 and 2026). The team that picked a map won 52.6% of those maps, but in a best-of-3 each team picks one, so it cancels out. No allowed source gives the veto before a match anyway |
 | Pick and ban habits, as a sign of what teams know from practice | No effect on single maps or deciders |
+| Player age, from PandaScore birthdays (average and youngest of the five) | Younger teams did better than expected in 2023 and 2024 but not in 2025. Fitted on earlier years: 0.003 better in 2024, 0.001 worse in 2025 |
+| Shared nationality or language in the five, from PandaScore | No steady link with the Champion's mistakes; slightly worse in both test years |
+| Less (or more) confidence in the weeks after a new patch, from PandaScore's patch for each match | The fitted change flips from year to year; no gain |
 
 I list these because a reader can only judge the gains if they know how many ideas were tried. When many
 ideas are tested, a few will look good by chance.
@@ -130,6 +133,9 @@ ideas are tested, a few will look good by chance.
 - Lineups matter a little. With the five who really played instead of the team's last five, the Solver was 0.0012
   better over all 2025-26 top-league series and 0.007 better on the one in five where the lineup had changed. The
   page uses each day's PandaScore roster; GRID shows the real five only once a match is live.
+- Kickoff is the weak spot. On the 164 Kickoff series of 2024-25 the Champion had a log loss of 0.659 and was right
+  58.5% of the time while it said 63%; the rest of the season was 0.613 to 0.618 and about 65%. A separate Kickoff
+  scale did not fix it, so what is missing is probably offseason news (new coaches, roles, signings), not a setting.
 - Coins are a noisy score. The Solver ended 2026 with the most coins (1,688) without the best log loss.
 
 ## Skills shown
