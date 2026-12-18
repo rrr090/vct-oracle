@@ -67,9 +67,10 @@ def lineups(done, db):
     return out, sure
 
 
-def forecast(done, upcoming, db):
-    """Win chance of team A for each match: {match id: {bot: chance}}."""
-    settings, out = json.loads(bots.SETTINGS.read_text()), {}
+def forecast(done, upcoming, db, fives=None):
+    """Win chance of team A for each match: {match id: {bot: chance}}.
+    fives: {match id: (five of A, five of B)} for matches whose real lineups are known (lineup.py); others use lineups()."""
+    settings, out, fives = json.loads(bots.SETTINGS.read_text()), {}, fives or {}
     five, _ = lineups(done, db)
     top, low = [m for m in upcoming if m["top"]], [m for m in upcoming if not m["top"]]
     if low:
@@ -79,7 +80,8 @@ def forecast(done, upcoming, db):
             opener.learn(m)
         solved.solve(done[-1]["date"].timestamp() / 86400 + 1)
         for m in low:
-            m = m | {"pa": five.get(m["a"]), "pb": five.get(m["b"])}
+            pa, pb = fives.get(m["id"], (five.get(m["a"]), five.get(m["b"])))
+            m = m | {"pa": pa, "pb": pb}
             two = {"Open": opener.predict(m), "Solver": solved.predict(m)}
             gap = qualifiers.edge(maps, m["pa"], m["pb"])
             out[m["id"]] = two | {"Champion": float(qualifiers.chance(two["Open"], two["Solver"], gap))}
@@ -87,7 +89,7 @@ def forecast(done, upcoming, db):
         done = history.without_grid(done)
         five, _ = lineups(done, db)  # the top-league models never saw GRID, so their lineups shouldn't come from it either
         full = lambda t: five.get(t, [])[:] + [f"?{t}-{i}" for i in range(5 - len(five.get(t, [])))]  # unknown players count as newcomers
-        top = [m | {"pa": full(m["a"]), "pb": full(m["b"])} for m in top]
+        top = [m | dict(zip(("pa", "pb"), fives.get(m["id"], (full(m["a"]), full(m["b"]))))) for m in top]
         series = done + top
         _, probs = bots.features(series, settings)
         rounds, players = probs["Rounds"][len(done):], probs["Players"][len(done):]

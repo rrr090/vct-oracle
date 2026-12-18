@@ -627,6 +627,18 @@ function picker(m) {
     : mine ? "Saved. Tap it again to take it back." : "Who wins? Tap a team. Picks lock when the match starts."));
   return wrap;
 }
+function lineupBox(m) {  // the five who really played, when they were not the five the bot expected
+  const L = m.lineup, ul = el("ul", "why"), list = xs => xs.join(", ");
+  [m.a, m.b].forEach((t, i) => {
+    const [inn, out] = [L.in[i], L.out[i]];
+    if (inn.length && out.length) ul.append(el("li", "", `${t}: ${list(inn)} played instead of ${list(out)}.`));
+    else if (inn.length) ul.append(el("li", "", `${t}: ${list(inn)} played. The bot did not have ${inn.length > 1 ? "them" : "this player"} in ${t}'s lineup before.`));
+    else if (out.length) ul.append(el("li", "", `${t}: ${list(out)} did not play.`));
+  });
+  const fav = L.p >= .5 ? m.a : m.b, q = Math.max(L.p, 1 - L.p), was = fav === m.a ? m.p : 1 - m.p;
+  ul.append(el("li", "", `With the real lineups the bot gives ${fav} ${pct(q)} (before the match: ${pct(was)}). Your picks and the bot's record still use the chance from before the match.`));
+  return ul;
+}
 function reasons(m) {  // the bot's facts in plain sentences
   const w = m.why, ul = el("ul", "why"), say = t => ul.append(el("li", "", t)), fav = botPick(m) || m.a, other = fav === m.a ? m.b : m.a;
   const i = fav === m.a ? 0 : 1, j = 1 - i;
@@ -755,6 +767,7 @@ function matchPage(id) {
   { const a = el("div", "actions", started(m) ? null : calendarBtn(m), link(`#/sim/${m.id}`, "star", (D.replays || {})[m.id] ? "▶ Replay the real match" : over(m) ? "▶ Play it again with bots" : "▶ Watch bots play it out")); a.style.cssText = "justify-content:center;margin-top:10px"; page.push(a); }
   if (!over(m) && m.best_of > 1) page.push(el("h2", "", "Likely scores"), scoresBox(m),
     el("p", "note", "Worked out from the bot's chances, map by map. The brighter one is the most likely."));
+  if (m.lineup) page.push(el("h2", "", "Real lineups"), lineupBox(m));
   if (m.why && !over(m)) page.push(el("h2", "", "Why the bot thinks so"), reasons(m));
   page.push(el("h2", "", "Recent results"), el("div", "cols",
     el("div", "", el("div", "day", link(teamHref(m.a), "", m.a)), recentList(m.a)), el("div", "", el("div", "day", link(teamHref(m.b), "", m.b)), recentList(m.b))));

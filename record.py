@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 
 import collect
 import history
+import lineup
 import live
 import predict
 
@@ -51,15 +52,27 @@ def save(db, sid, snap):
     db.commit()
 
 
-def watch(db, m, sid, p):
-    """Follow one match until it is over (or 6 hours). Returns the number of snapshots saved."""
+def watch(db, m, sid, p, done=None):
+    """Follow one match until it is over (or 6 hours). Returns the number of snapshots saved.
+    p: the bot's chance before the match; done: played matches, to redo the chance with the real fives (lineup.py)."""
     end, saved, last_print, last = time.time() + 6 * 3600, 0, 0, None
+    checked = p is None or done is None or str(m["id"]) in lineup.saved()
+    before, p = p, (lineup.chance(m, p) if p is not None else None)
     while time.time() < end:
         asked = time.time()
         s = (collect.grid("live-data-feed/series-state/graphql", SNAPSHOT, {"id": sid}).get("data") or {}).get("seriesState")
         if s and s["finished"]:
             break
         snap = compact(s) if s and s["started"] else None
+        if s and not checked and lineup.from_state(s, m["a_name"], m["b_name"]):
+            checked = True
+            try:
+                p, row = lineup.update(done, m, db, s, before)
+                if row:
+                    lineup.save(row)
+                    print(f"Lineup change ({live.lineup_text(row)}): {m['a_name']} {p:.0%} with the real fives (before {before:.0%})", flush=True)
+            except Exception as e:  # recording matters more than this
+                print(f"Lineup check skipped: {e}", flush=True)
         if snap and snap != last:
             save(db, sid, snap)
             saved, last = saved + 1, snap
@@ -105,7 +118,7 @@ def main():
         row = {(r["match"], r["bot"]): r for r in predict.saved()}.get((str(m["id"]), "Champion"))
         p = None if not row else float(row["p_a"]) if row["team_a"] == m["a_name"] else 1 - float(row["p_a"])
         print(f"Recording {m['a_name']} vs {m['b_name']} (GRID {sid})", flush=True)
-        n = watch(db, m, sid, p)
+        n = watch(db, m, sid, p, done)
         seen.add(m["id"])
         print(f"Done: {n} snapshots saved.", flush=True)
         collect.results(db)  # so this match shows as finished

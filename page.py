@@ -11,6 +11,7 @@ from statistics import median
 
 import collect
 import history
+import lineup
 import live
 import predict
 import qualifiers
@@ -35,6 +36,14 @@ def matches(done, upcoming):
         out[r["match"]] = {"id": r["match"], "starts": m["date"].isoformat(), "event": m["tournament"], "round": m["type"].split(":")[0] if ":" in m["type"] else "",
                            "a": m["a_name"], "b": m["b_name"], "p": p, "strong": strong(p),
                            "best_of": m["wins_needed"] * 2 - 1, "bot": r["bot"], "won": m["a_won"], "score": maps_won(m)}
+    for r in lineup.saved().values():  # the real fives, if they changed the bot's chance once the match went live
+        m = out.get(r["match"])
+        if m:
+            flip = r["team_a"] != m["a"]
+            p = float(r["after"])
+            m["lineup"] = {"p": round(1 - p, 3) if flip else p,
+                           "in": [r["in_b"].split(), r["in_a"].split()] if flip else [r["in_a"].split(), r["in_b"].split()],
+                           "out": [r["out_b"].split(), r["out_a"].split()] if flip else [r["out_a"].split(), r["out_b"].split()]}
     return sorted(out.values(), key=lambda m: m["starts"])
 
 

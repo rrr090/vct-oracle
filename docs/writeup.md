@@ -134,7 +134,13 @@ ideas are tested, a few will look good by chance.
   with its time in `predictions.csv`.
 - Lineups matter a little. With the five who really played instead of the team's last five, the Solver was 0.0012
   better over all 2025-26 top-league series and 0.007 better on the one in five where the lineup had changed. The
-  page uses each day's PandaScore roster; GRID shows the real five only once a match is live.
+  page uses each day's PandaScore roster; GRID shows the real five only once a match is live. So when a match goes
+  live, `record.py` and `live.py` read the five from GRID. If it is not the five the bot expected, they run the bot
+  again and move its chance by the difference (`lineup.py`, saved in `lineups.csv`). The live win chance and the
+  match page use the new number. The saved prediction and the bot's record do not change. Matching GRID's spellings
+  to the roster was the hard part: on the first 10 matches checked, three "changes" were really the same player
+  spelled two ways ('Lazz' and 'laz', 'n1a' and 'nia', 'papii' and 'papichulo'). The five real changes left are too
+  few to show whether it helps; the 0.007 above is the evidence for now.
 - Kickoff is the weak spot. On the 164 Kickoff series of 2024-25 the Champion had a log loss of 0.659 and was right
   58.5% of the time while it said 63%; the rest of the season was 0.613 to 0.618 and about 65%. A separate Kickoff
   scale did not fix it, so what is missing is probably offseason news (new coaches, roles, signings), not a setting.

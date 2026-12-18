@@ -15,12 +15,13 @@ from functools import lru_cache
 
 import collect
 import history
+import lineup
 import predict
 from ratings import series_prob
 
 PRIOR = 40  # how many rounds the pre-match chance is worth when rounds of this match come in
 STATE = """query($id: ID!) { seriesState(id: $id) { finished games { sequenceNumber finished map { name }
-  teams { name score won } } } }"""
+  teams { name score won players { name } } } } }"""
 
 
 @lru_cache(maxsize=None)
@@ -112,14 +113,24 @@ def follow(every=30):
             print(f"{m['a_name']} vs {m['b_name']}: {'no prediction' if not row else 'not on GRID'}, skipped")
             continue
         p = float(row["p_a"]) if row["team_a"] == m["a_name"] else 1 - float(row["p_a"])
-        watch.append((m, sid, p))
+        known = str(m["id"]) in lineup.saved()
+        watch.append({"m": m, "sid": sid, "before": p, "p": lineup.chance(m, p), "checked": known})
     while watch:
-        for m, sid, p in list(watch):
+        for w in list(watch):
+            m, sid = w["m"], w["sid"]
             s = (collect.grid("live-data-feed/series-state/graphql", STATE, {"id": sid}).get("data") or {}).get("seriesState")
             if not s:
                 continue
+            if not w["checked"] and lineup.from_state(s, m["a_name"], m["b_name"]):
+                w["checked"] = True
+                w["p"], row = lineup.update(done, m, db, s, w["before"])
+                if row:
+                    lineup.save(row)
+                    print(f"{m['a_name']} vs {m['b_name']}: lineup change ({lineup_text(row)}). "
+                          f"With the real fives {m['a_name']} {w['p']:.0%} (before {w['before']:.0%})", flush=True)
+            p = w["p"]
             if s["finished"]:
-                watch.remove((m, sid, p))
+                watch.remove(w)
             maps, cur, name = [], (0, 0), ""
             for g in sorted(s["games"], key=lambda g: g["sequenceNumber"]):
                 t = {history.key(x["name"]): x["score"] for x in g["teams"]}
@@ -132,9 +143,19 @@ def follow(every=30):
             wa = sum(x > y for x, y in maps)
             print(f"{datetime.now():%H:%M}  {m['a_name']} {wa}-{len(maps) - wa} {m['b_name']}"
                   f"{f'  map {len(maps) + 1} {name.title()} {cur[0]}-{cur[1]}' if not s['finished'] else '  finished'}"
-                  f"  ->  {m['a_name']} {chance:.0%}  (before the match {p:.0%})", flush=True)
+                  f"  ->  {m['a_name']} {chance:.0%}  (before the match {w['before']:.0%})", flush=True)
         if watch:
             time.sleep(every)
+
+
+def lineup_text(row):
+    """'tenz in for zellsis' style, for both teams."""
+    out = []
+    for s in "ab":
+        if row["in_" + s] or row["out_" + s]:
+            i, o = row["in_" + s], row["out_" + s]
+            out.append(f"{row['team_' + s]}: " + (f"{i} in for {o}" if i and o else f"{i} not on the bot's list" if i else f"{o} not playing"))
+    return "; ".join(out)
 
 
 def replay(sid, p):
