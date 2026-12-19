@@ -1,9 +1,15 @@
 # vct-oracle
 
-ML bots that bet fake coins on pro Valorant matches. No real money, prizes or bookmaker odds.
+A bot that predicts pro Valorant matches, and a page where you try to beat it by picking winners yourself.
+Just for fun: no real money, prizes or bookmaker odds.
 
-Each bot gives every match a win chance and bets a quarter of its coins on it. Coins only move
-between bots, so a bot gets rich by being right when the others are wrong.
+The page (`web/index.html`, built by `page.py`) has the next matches with the bot's chances, quick picks, your
+score against the bot, tournament odds and brackets, a power ranking, face-offs between any two teams, and a
+simulator that replays finished matches on the real maps. It looks like a live match broadcast, the same design as
+[Thrifty](https://github.com/rrr090/thrifty): the rules are at the top of the styles in `web/template.html`.
+
+To compare the bots with each other, each one gives every match a win chance and bets a quarter of its fake coins on
+it. Coins only move between bots, so a bot gets rich by being right when the others are wrong.
 
 ## The model
 
@@ -63,7 +69,7 @@ uv run python champion.py 2025     # test all the models on one year (2 min)
 uv run python net.py train         # train the network on everything (6 min)
 uv run --env-file .env predict.py  # predict upcoming matches, saved in predictions.csv
 uv run python maps.py              # once: download the map pictures (not in git)
-uv run python page.py              # build web/index.html: bet against the bot
+uv run python page.py              # build web/index.html: pick winners against the bot
 ```
 
 On Windows, double-click `update.bat` to do the last two.
@@ -77,11 +83,13 @@ plays on after being knocked out.
 ## Next
 
 - [x] Add Challengers and qualifier matches
-- [x] Web page where you bet against the bots
+- [x] Web page where you pick winners against the bot
 - [x] Neural network and Champion
 - [x] Live predictions for the VCT 2027 qualifiers
 - [x] Add all GRID lineups
 - [x] Tournament odds: each bracket or group stage played out 10,000 times (`sim.py`)
 - [x] "Strong pick" badge and "Why" facts on the page
 - [x] Live win chance during a match (`live.py`)
+- [x] Replays and a playable simulator on the real maps (`web/arena.js`)
+- [x] The same look as Thrifty, with team colours (`page.py` reads them from the logos)
 - [ ] Live predictions for VCT 2027 Kickoff

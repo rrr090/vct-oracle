@@ -145,3 +145,19 @@ def test_a_replay_says_who_killed_planted_and_defused_when_grid_knows():
     got = page.replay({"games": [{"sequenceNumber": 1, "map": {"name": "bind"}, "teams": [team("1", "One", "x", "kay/o"), team("2", "Two", "y", "jett")], "segments": [seg]}]}, "One", "Two")
     assert got[0]["agents"] == [["kayo"], ["jett"]]
     assert got[0]["rounds"] == [[1, 1, 2, 1, 0, 1, 0, [[[0, 1, ""]], [[1, 0, "vandal"]]], 0, 0]]
+
+
+def test_a_team_colour_comes_from_the_logo_unless_it_is_grey(tmp_path):
+    from PIL import Image
+    blue = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+    blue.paste((20, 40, 120, 255), (20, 20, 70, 70))
+    blue.paste((255, 255, 255, 255), (30, 30, 60, 40))
+    blue.save(tmp_path / "blue.png")
+    r, g, b = (int(page.logo_color(tmp_path / "blue.png")[i:i + 2], 16) for i in (1, 3, 5))
+    assert b > 190 and b > r and b > g  # blue, and bright enough to read on a dark page
+    Image.new("RGBA", (96, 96), (240, 240, 240, 255)).save(tmp_path / "grey.png")
+    assert page.logo_color(tmp_path / "grey.png") is None
+    (tmp_path / "bad.png").write_bytes(b"not a picture")
+    assert page.logo_color(tmp_path / "bad.png") is None
+    info = {"Sen": {"id": 1, "acronym": "SEN"}}
+    assert page.teams(info, {"Sen"}, tmp_path / "logos")["Sen"] == {"tag": "SEN", "color": page.COLORS["SEN"]}

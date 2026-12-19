@@ -107,7 +107,7 @@ ideas are tested, a few will look good by chance.
 - **Live win chance** (`live.py`). It turns the pre-match chance into a chance to win one round, then counts
   what is left: the rest of this map (with overtime), then the next maps. Rounds already played count a
   little as today's form. It reads the score from GRID every 30 seconds.
-- **Web page** (`page.py`). Upcoming matches, a slider to bet fake coins against the bots, tournament odds and
+- **Web page** (`page.py`). Upcoming matches, picks against the bot, tournament odds and
   a "Strong pick" badge for 80% or more.
 - **Real maps** (`maps.py`). Each map's minimap picture (Riot's, from valorant-api.com) is turned into a floor plan:
   walls, boxes and bomb sites, read from the colours. All 13 maps work, and all 163 recorded player positions I

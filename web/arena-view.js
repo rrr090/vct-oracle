@@ -2,7 +2,7 @@
 // The rounds themselves are played out in arena.js. Uses the site's own helpers (el, link, logo, TEAMS, D), which exist by the time a page is shown.
 "use strict";
 const ArenaPages = (() => {
-  const A = Arena, COLORS = ["#3ee6b0", "#ff4d5e"], SEE = .9, PAD = 1.8;  // SEE: half of what a player sees, as an angle; PAD: units of room round the map
+  const A = Arena, COLORS = ["#3fe0c5", "#ff5d55"], SEE = .9, PAD = 1.8;  // SEE: half of what a player sees, as an angle; PAD: units of room round the map
   const HOWTEXT = ["won the fight", "the spike went off", "defused the spike", "held until time ran out"];
   const SAY = ["They won the fight.", "The spike went off.", "They defused the spike.", "They held until time ran out."];
   const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -67,9 +67,9 @@ const ArenaPages = (() => {
     g.setTransform(1, 0, 0, 1, Math.round(PAD * s), Math.round(PAD * s));
     g.drawImage(backdrop(G, s), 0, 0);
     g.textAlign = "center"; g.textBaseline = "middle";
-    g.font = `800 ${Math.max(20 * dpr, s * 2.6)}px Bahnschrift, "Arial Narrow", sans-serif`;
+    g.font = `800 ${Math.max(20 * dpr, s * 2.6)}px "Sofia Sans Extra Condensed", Bahnschrift, sans-serif`;
     for (const z of G.sites.slice(1)) { g.fillStyle = "rgba(255,246,190,.55)"; g.fillText(z.name, z.at[0] * s, z.at[1] * s); }
-    if (o.callouts) { g.font = `600 ${10.5 * dpr}px system-ui, sans-serif`; for (const [t, x, y] of G.names) text(g, t, x * s, y * s, "rgba(255,255,255,.85)", "rgba(8,10,14,.6)"); }
+    if (o.callouts) { g.font = `600 ${10.5 * dpr}px "Sofia Sans", system-ui, sans-serif`; for (const [t, x, y] of G.names) text(g, t, x * s, y * s, "rgba(255,255,255,.85)", "rgba(8,10,14,.6)"); }
 
     // abilities
     for (const f of S.fx) {
@@ -93,9 +93,9 @@ const ArenaPages = (() => {
     const sp = S.spike;
     if (!sp.carrier && !sp.gone) {
       const x = sp.x * s, y = sp.y * s, pulse = .5 + .5 * Math.sin(S.t * (sp.timer < 10 ? 18 : 8));
-      if (sp.planted) { g.strokeStyle = `rgba(255,170,60,${.8 - .6 * pulse})`; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(x, y, r * (1.1 + pulse), 0, 7); g.stroke(); }
-      g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = "#1b1208"; g.fillRect(-r * .55, -r * .55, r * 1.1, r * 1.1); g.fillStyle = "#ffaa3c"; g.fillRect(-r * .4, -r * .4, r * .8, r * .8); g.restore();
-      if (sp.planted) { g.font = `800 ${12 * dpr}px Bahnschrift, sans-serif`; text(g, String(Math.ceil(sp.timer)), x, y - r * 1.5, "#ffaa3c"); }
+      if (sp.planted) { g.strokeStyle = `rgba(255,200,61,${.8 - .6 * pulse})`; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(x, y, r * (1.1 + pulse), 0, 7); g.stroke(); }
+      g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = "#1b1208"; g.fillRect(-r * .55, -r * .55, r * 1.1, r * 1.1); g.fillStyle = "#ffc83d"; g.fillRect(-r * .4, -r * .4, r * .8, r * .8); g.restore();
+      if (sp.planted) { g.font = `800 ${12 * dpr}px "Sofia Sans Extra Condensed", Bahnschrift, sans-serif`; text(g, String(Math.ceil(sp.timer)), x, y - r * 1.5, "#ffc83d"); }
     }
     for (const sh of S.shots) {
       g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 2.6 * dpr; g.beginPath(); g.moveTo(sh.x0 * s, sh.y0 * s); g.lineTo(sh.x1 * s, sh.y1 * s); g.stroke();
@@ -112,18 +112,18 @@ const ArenaPages = (() => {
       const im = u.agent && picture(`agents/${u.agent}.webp`);
       g.fillStyle = u.team ? "#4a1f28" : "#14463a"; g.beginPath(); g.arc(x, y, r - 1.5 * dpr, 0, 7); g.fill();
       if (im) { g.save(); g.clip(); g.imageSmoothingQuality = "high"; g.drawImage(im, x - r, y - r, 2 * r, 2 * r); g.restore(); }
-      else { g.font = `800 ${r * .85}px Bahnschrift, sans-serif`; g.fillStyle = "#fff"; g.fillText((agentName(u.agent) || u.name).slice(0, 2), x, y + .5); }
+      else { g.font = `800 ${r * .85}px "Sofia Sans Extra Condensed", Bahnschrift, sans-serif`; g.fillStyle = "#fff"; g.fillText((agentName(u.agent) || u.name).slice(0, 2), x, y + .5); }
       g.lineWidth = 3 * dpr; g.strokeStyle = "rgba(255,255,255,.18)"; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();  // the ring is their health
       g.strokeStyle = u.hp < 35 ? "#ffc14d" : c; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, u.hp / 100)); g.stroke();
       if (me) { g.strokeStyle = "#fff"; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(x, y, r + 3.5 * dpr, 0, 7); g.stroke(); }
       if (u.blind > 0) { g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-      if (sp.carrier && sp.carrier === u) { g.save(); g.translate(x + r * .85, y - r * .85); g.rotate(Math.PI / 4); g.fillStyle = "#1b1208"; g.fillRect(-r * .38, -r * .38, r * .76, r * .76); g.fillStyle = "#ffaa3c"; g.fillRect(-r * .27, -r * .27, r * .54, r * .54); g.restore(); }
+      if (sp.carrier && sp.carrier === u) { g.save(); g.translate(x + r * .85, y - r * .85); g.rotate(Math.PI / 4); g.fillStyle = "#1b1208"; g.fillRect(-r * .38, -r * .38, r * .76, r * .76); g.fillStyle = "#ffc83d"; g.fillRect(-r * .27, -r * .27, r * .54, r * .54); g.restore(); }
     }
     const taken = [], W = G.W * s + PAD * s, hits = q => taken.some(t => q[0] < t[2] && q[2] > t[0] && q[1] < t[3] && q[3] > t[1]);  // names on top of everything, kept apart where there's room
     const up = S.units.filter(u => u.alive && !hide.has(u));
     for (const u of up) { const e = r * .8; taken.push([u.x * s - e, u.y * s - e, u.x * s + e, u.y * s + e]); }
     for (const u of up) {
-      const name = u.human ? "You" : u.name.length > 12 ? u.name.slice(0, 11) + "…" : u.name, gun = gunName(u.gun), x = u.x * s, y = u.y * s, big = `700 ${11 * dpr}px system-ui, sans-serif`, small = `500 ${9.5 * dpr}px system-ui, sans-serif`;
+      const name = u.human ? "You" : u.name.length > 12 ? u.name.slice(0, 11) + "…" : u.name, gun = gunName(u.gun), x = u.x * s, y = u.y * s, big = `700 ${11 * dpr}px "Sofia Sans", system-ui, sans-serif`, small = `500 ${9.5 * dpr}px "Sofia Sans", system-ui, sans-serif`;
       g.font = big;
       const w = Math.max(g.measureText(name).width, gun ? 40 * dpr : 0) / 2 + 2, h = (gun ? 23 : 12) * dpr, gap = r + 4 * dpr;
       const at = [[x, y + gap], [x, y - gap - h], [x + gap + w, y - h / 2], [x - gap - w, y - h / 2]].map(([cx, top]) => [Math.max(w - PAD * s, Math.min(W - w, cx)), top]);
@@ -133,7 +133,7 @@ const ArenaPages = (() => {
       if (gun && full) { g.font = small; text(g, gun, cx, top + 17 * dpr, "rgba(255,255,255,.8)"); }
     }
     if (sp.part > 0 && !sp.gone) {  // planting or defusing
-      g.lineWidth = 4 * dpr; g.strokeStyle = sp.planted ? "#8fd3ff" : "#ffaa3c"; g.beginPath(); g.arc(sp.x * s, sp.y * s, r * 1.9, -Math.PI / 2, -Math.PI / 2 + sp.part * 2 * Math.PI); g.stroke();
+      g.lineWidth = 4 * dpr; g.strokeStyle = sp.planted ? "#8fd3ff" : "#ffc83d"; g.beginPath(); g.arc(sp.x * s, sp.y * s, r * 1.9, -Math.PI / 2, -Math.PI / 2 + sp.part * 2 * Math.PI); g.stroke();
     }
   }
 
@@ -158,17 +158,17 @@ const ArenaPages = (() => {
   }
 
   // ---- the screen: score on top, the whole map in the middle, a team on each side ----
-  // o: { bar: buttons under the map, rounds and settings: panels at the sides, back: a link, play: you are playing, chance: false for no win chance }
+  // o: { bar: buttons under the map, rounds and settings: panels at the sides, play: you are playing, chance: false for no win chance }
   function screen(names, o = {}) {
-    const side = k => el("div", "ateam" + (k ? " right" : ""), logo(names[k], 36), el("div", "aname", el("b", "", names[k]), el("span", "aside")), el("span", "awins"));
+    const side = k => tint(el("div", "ateam" + (k ? " right" : ""), logo(names[k], 66), el("div", "aname", el("b", "", names[k]), el("span", "aside")), el("span", "awins")), names[k]);
     const mid = el("div", "amid", el("div", "ascore num"), el("div", "asub"));
     const bar = el("i"), left = el("b", "num"), right = el("b", "num"), now = el("span");
     const chance = el("div", "achance", left, el("div", "abarline", bar), right, now);
     chance.title = "The bot's chance for each team to win the match, as things stand";
     const cv = el("canvas"), banner = el("div", "abanner"), stage = el("div", "astage", cv, banner);
-    const rosters = [0, 1].map(k => el("div", "panel aroster " + (k ? "b" : "a"))), feed = el("div", "panel afeed"), card = el("div", "panel acard");
+    const rosters = [0, 1].map(k => el("div", "aroster " + (k ? "b" : "a"))), feed = el("div", "panel afeed"), card = el("div", "panel acard");
     if (o.chance !== false) mid.append(chance);
-    const sub = mid.children[1], sim = el("article", "sim", el("div", "aboard", o.back || null, side(0), mid, side(1)),
+    const sub = mid.children[1], sim = el("article", "sim", el("div", "aboard", side(0), mid, side(1)),
       el("div", "amain", el("div", "aleft", rosters[0], feed, o.rounds || null), stage, el("div", "aright", rosters[1], card, o.settings || null)), o.bar || null);
     let s = 0, dpr = 1, shown = null, lastList = 0, chosen = null, S = null;
     const fit = G => {
@@ -378,10 +378,10 @@ const ArenaPages = (() => {
     const auto = real && o.next ? toggle("Autoplay", autoplay, x => { autoplay = x; if (!x) leaving = 0; }, "Go on to the next real match") : null;
     const full = button("Full screen", () => { if (document.fullscreenElement) document.exitFullscreen(); else if (v.root.requestFullscreen) v.root.requestFullscreen(); }, "btn ghost", "F");
     const again = real ? null : button("Run it again", () => render());
-    const bar = el("div", "abar aline", playB, button("‹ Round", back, "btn ghost", "Left arrow"), button("Round ›", next, "btn ghost", "Right arrow"), button("Skip map", nextMap), el("div", "aseekbox", seek, marks), clock, speeds);
+    const bar = el("div", "abar aline", link(o.back, "back", o.backText), playB, button("‹ Round", back, "btn ghost", "Left arrow"), button("Round ›", next, "btn ghost", "Right arrow"), button("Skip map", nextMap), el("div", "aseekbox", seek, marks), clock, speeds);
     const settings = el("div", "panel aset", parts.length ? el("div", "aline", ...parts) : null, el("div", "aline", call, sound, full, auto, again));
     const row = el("div", "panel arounds");
-    const v = screen(names, { bar, rounds: row, settings, back: link(o.back, "back", o.backText) });
+    const v = screen(names, { bar, rounds: row, settings });
     function list() {  // the maps and rounds so far; what comes later stays blank
       const tabs = src.maps.map((x, j) => {
         const open = j <= far[0], done = j < far[0], s = done ? score(j) : null;

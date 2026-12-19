@@ -1,4 +1,5 @@
 """Build the web page: uv run python page.py, then open web/index.html."""
+import colorsys
 import io
 import json
 import math
@@ -374,8 +375,37 @@ def fetch_logo(url, path):
     return False
 
 
+# Brand colours of teams that have an obvious one, by tag; everyone else gets theirs from the logo.
+COLORS = {"LEV": "#4fb4e8", "TYLOO": "#e2453a", "100T": "#e4292f", "PR": "#ff6f9f", "PRX": "#ff6f9f", "TL": "#2f6fd0", "VIT": "#f5dc1c", "G2": "#dfe3e6",
+          "NRG": "#f0f0ec", "LOUD": "#27e04a", "T1": "#e2012d", "GE": "#2d8fe0", "NS": "#ec1c24", "TH": "#e0b45c", "EDG": "#e8432f", "KC": "#2cc3f5",
+          "MIBR": "#f1c93b", "BLG": "#78b4ff", "FPX": "#f8391e", "NAVI": "#ffe100", "KRX": "#4a78ff", "DRX": "#4a78ff", "FUR": "#c9c4b8", "KRÜ": "#ff3d94",
+          "RRQ": "#f6a51f", "FNC": "#ff6a13", "C9": "#1fb0ee", "FUT": "#ea2a33", "BBL": "#d8a93a", "Gen.G": "#cfa246", "SEN": "#d8123f", "ZETA": "#eceff0",
+          "DFM": "#3a7de0", "EG": "#6a8bff", "WOL": "#f3b23a"}
+
+
+def logo_color(path):
+    """The strongest colour in a logo as #rrggbb, bright enough for a dark page; None for a black-and-white one."""
+    from PIL import Image
+    try:
+        with Image.open(path) as im:
+            raw = im.convert("RGBA").resize((48, 48)).tobytes()
+        px = [raw[i:i + 3] for i in range(0, len(raw), 4) if raw[i + 3] > 128]
+    except OSError:  # not a picture
+        return None
+    bins = {}
+    for rgb in px:
+        h, sat, val = colorsys.rgb_to_hsv(*(c / 255 for c in rgb))
+        if sat > 0.35 and val > 0.25:
+            bins.setdefault(int(h * 24) % 24, []).append((sat * val, h, sat, val))
+    if sum(map(len, bins.values())) < 0.08 * max(1, len(px)):
+        return None
+    best = max(bins.values(), key=lambda b: sum(x[0] for x in b))
+    _, h, sat, val = max(best)
+    return "#" + "".join(f"{round(c * 255):02x}" for c in colorsys.hsv_to_rgb(h, min(sat, 0.85), max(val, 0.8)))
+
+
 def teams(info, names, folder=WEB / "logos", fetch=fetch_logo):
-    """{name: {"tag": short name, "logo": path the page loads}} for the teams on the page. Logos are downloaded
+    """{name: {"tag": short name, "logo": path the page loads, "color": #rrggbb}} for the teams on the page. Logos are downloaded
     once into web/logos; a team without one gets only its tag, and the page draws a badge."""
     folder.mkdir(exist_ok=True)
     out, missing = {}, []
@@ -393,6 +423,9 @@ def teams(info, names, folder=WEB / "logos", fetch=fetch_logo):
         f = row.pop("file", None)
         if f and got.get(n, True) and f.exists():
             row["logo"] = f"{folder.name}/{f.name}"
+        color = COLORS.get(row["tag"]) or ("logo" in row and logo_color(f))
+        if color:
+            row["color"] = color
     print(f"logos: {sum('logo' in r for r in out.values())} of {len(out)} teams ({sum(got.values())} new)")
     return out
 
