@@ -455,15 +455,26 @@ const ArenaPages = (() => {
     if (!play.a || !names.includes(play.a)) play.a = names.find(n => typeof following === "function" && following(n)) || names[0];
     if (!play.b || !names.includes(play.b) || play.b === play.a) play.b = names.find(n => n !== play.a);
     const head = [el("h1", "", "Play"), el("p", "lead", "You and four bots against five bots on a real map. First to 7 rounds; sides swap after 6. Attackers start at the bottom and plant the spike on a site; defenders stop them or defuse it.")];
-    const choose = (value, f) => { const s = el("select"); s.setAttribute("aria-label", "Team"); names.forEach(n => s.append(new Option(n, n))); s.value = value; s.onchange = () => f(s.value); return s; };
     const lv = choice([["easy", "Easy"], ["normal", "Normal"], ["hard", "Hard"]], play.level, x => { play.level = x; });
     const touch = matchMedia("(pointer: coarse)").matches;
     const help = touch ? "Drag the pad to move. Hold Fire to shoot the nearest enemy you can see. Hold Use to plant or defuse. Standing still makes you far more accurate."
       : "WASD or the arrow keys to move, mouse to aim, click to shoot (hold for more). Hold E to plant or defuse. Standing still makes you far more accurate.";
     const maps = el("select"); maps.setAttribute("aria-label", "Map"); maps.append(new Option("Any map", "")); A.NAMES.forEach(n => maps.append(new Option(n, n))); maps.value = play.map; maps.onchange = () => { play.map = maps.value; };
-    const box = el("div"), start = button("Start", () => { if (play.a === play.b) return; box.replaceChildren(...game(names, touch)); setup.hidden = true; head.forEach(h => { h.hidden = true; }); scrollTo(0, 0); }, "btn");
-    const setup = el("div", "panel asetup", el("label", "", el("span", "", "Your team"), choose(play.a, x => { play.a = x; })), el("label", "", el("span", "", "Against"), choose(play.b, x => { play.b = x; })),
-      el("label", "", el("span", "", "Map"), maps), el("label", "", el("span", "", "Bots"), lv), start, el("p", "note", help));
+    // both teams on the same split card as a match; picking a team the other side has swaps them
+    const face = el("div", "face");
+    const side = (who, right) => {
+      const s = el("select"), name = play[who], other = right ? "a" : "b";
+      s.setAttribute("aria-label", right ? "Enemy team" : "Your team"); names.forEach(n => s.append(new Option(n, n))); s.value = name;
+      s.onchange = () => { if (play[other] === s.value) play[other] = name; play[who] = s.value; draw(); };
+      return tint(el("div", "side" + (right ? " right" : ""), logo(name, 96), el("div", "", s, el("div", "sub", right ? "Five bots" : "You and four bots"))), name);
+    };
+    const draw = () => face.replaceChildren(side("a", false), el("span", "vs", "vs"), side("b", true));
+    draw();
+    const box = el("div"), start = button("Start", () => {
+      document.body.classList.add("wide");  // the match needs the whole window; choosing teams doesn't
+      box.replaceChildren(...game(names, touch)); setup.hidden = true; head.forEach(h => { h.hidden = true; }); scrollTo(0, 0);
+    }, "btn");
+    const setup = el("div", "", el("article", "hero fo", face, el("div", "asetup", el("label", "", el("span", "", "Map"), maps), el("label", "", el("span", "", "Bots"), lv), el("span", "grow"), start)), el("p", "note", help));
     return head.concat(setup, box);
   }
   function game(names, touch) {

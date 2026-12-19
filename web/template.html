@@ -325,9 +325,10 @@ kbd { font: 700 13px/1 system-ui; background: var(--panel2); border-bottom: 2px 
 footer { max-width: 1160px; margin: 0 auto; padding: 24px 20px 44px; font-size: 14px; color: var(--ink2); border-top: 1px solid var(--line); }
 
 /* ---------- simulator and game: the same observer view as a round in Thrifty ---------- */
-.wide main { max-width: none; padding: 0 14px 48px; } .wide main > h1 { margin-top: 30px; }
-.wide .topbar { position: static; } .wide .topbar .in { height: 48px; max-width: none; padding: 0 14px; } .wide .brand { font-size: 25px; }
-.sim { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 50px); min-height: 520px; padding-bottom: 8px; }
+/* only the match itself goes full width: the top bar stays exactly as it is on every other page */
+.wide main { max-width: none; padding: 0 14px 48px; }
+.wide .topbar { position: static; }
+.sim { display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 62px); min-height: 520px; padding-bottom: 8px; }
 .sim:fullscreen { height: 100vh; background: var(--bg); padding: 0 14px 10px; }
 .aboard { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: stretch; gap: 22px; margin: 0 -14px; background: var(--bg2); min-height: 66px; }
 .ateam { display: flex; align-items: center; gap: 14px; min-width: 0; }
@@ -343,6 +344,7 @@ footer { max-width: 1160px; margin: 0 auto; padding: 24px 20px 44px; font-size: 
 .awins i.on { background: var(--mint); } .ateam.right .awins i.on { background: #ff5d55; }
 .aside { font-size: 14px; color: var(--ink2); }
 .amid { display: grid; grid-template-columns: auto minmax(0, 420px); align-items: center; align-content: center; gap: 4px 22px; }
+.amid:not(:has(.achance)) { grid-template-columns: auto; justify-items: center; } .amid:not(:has(.achance)) .ascore { grid-row: auto; }
 .ascore { font: 900 58px/.8 var(--display); grid-row: 1 / 3; padding-top: 5px; white-space: nowrap; }
 .asub { font-size: 14.5px; color: var(--ink2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .asub.hot { color: var(--gold); font-weight: 700; }
@@ -384,9 +386,10 @@ footer { max-width: 1160px; margin: 0 auto; padding: 24px 20px 44px; font-size: 
 .around { min-width: 0; height: 24px; padding: 0; border: 0; background: var(--panel2); color: var(--ink2); font: 800 16px/1 var(--display); cursor: pointer; }
 .around:hover { background: var(--hover); } .around.w0 { background: var(--mint); color: var(--dark); } .around.w1 { background: #ff5d55; color: var(--dark); } .around.on { box-shadow: 0 0 0 2px var(--ink); position: relative; }
 .simnote { margin: 18px 0 12px; max-width: 90ch; } .simscore summary { cursor: pointer; font-weight: 600; }
-.asetup { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; padding: 20px; margin-bottom: 16px; }
-.asetup label { display: flex; flex-direction: column; gap: 5px; font-size: 14.5px; color: var(--ink2); } .asetup .seg button, .asetup select { color: var(--ink); } .asetup .seg button[aria-pressed=true] { color: var(--dark); }
-.asetup .note { flex-basis: 100%; margin: 0; }
+.asetup { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: end; padding: 18px 20px 20px; }
+.asetup label { display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 600; } .asetup label > * { font-weight: 600; }
+.asetup .btn { min-height: 62px; padding-inline: 54px; font-size: 36px; font-weight: 900; } .asetup select { font: inherit; text-transform: none; background: var(--panel2); border-bottom: 2px solid var(--line2); min-height: 43px; }
+.hero.fo + .note { margin-top: 16px; max-width: 80ch; }
 .atouch { display: flex; align-items: center; gap: 12px; user-select: none; -webkit-user-select: none; }
 .astick { width: 120px; height: 120px; border-radius: 50%; background: var(--panel2); display: grid; place-items: center; touch-action: none; }
 .astick i { width: 48px; height: 48px; border-radius: 50%; background: var(--ink); pointer-events: none; }
@@ -435,6 +438,7 @@ footer { max-width: 1160px; margin: 0 auto; padding: 24px 20px 44px; font-size: 
   .chances .c { grid-template-columns: 26px 30px minmax(0,1fr) 60px; gap: 10px; } .chances .bar { display: none; }
   .teamgrid { grid-template-columns: 1fr 1fr; } .tc { grid-template-rows: 92px auto auto 1fr; } .tc .logo { --z: 48px !important; margin: 8px; padding: 6px; } .tc .rk { font-size: 42px; } .tc b { font-size: 23px; }
   .thead { flex-wrap: wrap; gap: 14px; padding-top: 36px; } .thead .logo { --z: 72px !important; } .thead .form { margin: 8px 0 0; display: flex; width: max-content; }
+  .asetup > .grow { display: none; } .asetup .btn { width: 100%; }
   .board > div { padding: 18px 16px; } .board { --cut: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
@@ -1170,7 +1174,7 @@ function render() {
   const view = page === "match" ? matchPage(id) : page === "quick" ? quickPage() : page === "tournaments" ? tournamentsPage() : page === "tournament" ? tournamentPage(+id, sub)
     : page === "teams" ? teamsPage() : page === "team" ? teamPage(id) : page === "faceoff" ? faceoffPage(id, decodeURIComponent(sub))
     : page === "picks" ? picksPage() : page === "about" ? aboutPage() : page === "sim" ? simRoute() : page === "play" ? ArenaPages.playPage() : matchesPage();
-  document.body.classList.toggle("wide", page === "sim" || page === "play");
+  document.body.classList.toggle("wide", page === "sim");  // Play adds it when a match starts
   $("app").replaceChildren(...view);
   const titles = { matches: "Matches", tournaments: "Tournaments", teams: "Teams", picks: "My picks", about: "How it works", play: "Play" };
   document.title = (page === "team" ? id : page === "match" && byId[id] ? `${byId[id].a} vs ${byId[id].b}` : page === "quick" ? "Quick picks"
