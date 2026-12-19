@@ -93,3 +93,9 @@ plays on after being knocked out.
 - [x] Replays and a playable simulator on the real maps (`web/arena.js`)
 - [x] The same look as Thrifty, with team colours (`page.py` reads them from the logos)
 - [ ] Live predictions for VCT 2027 Kickoff
+
+## Credits
+
+A fan project, not made, endorsed or sponsored by Riot Games. Valorant is a trademark of Riot Games, Inc.
+Match data: the VCT dataset by Ryan Luong on Kaggle, PandaScore and GRID. None of the downloaded data, team logos,
+map pictures or agent pictures are in this repository: each user downloads them with their own keys.
