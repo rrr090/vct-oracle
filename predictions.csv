@@ -104,3 +104,75 @@ made,match,starts,tournament,round,team_a,team_b,bot,p_a
 2026-12-19T16:24:22+00:00,1875602,2026-12-20T08:00:00+00:00,VCT Pacific Kickoff - Last Chance Qualifier 2026,Grand Final: MeatZn vs SPE,MeatZn,Sharper Esport,Open,0.323
 2026-12-19T16:24:22+00:00,1875602,2026-12-20T08:00:00+00:00,VCT Pacific Kickoff - Last Chance Qualifier 2026,Grand Final: MeatZn vs SPE,MeatZn,Sharper Esport,Solver,0.401
 2026-12-19T16:24:22+00:00,1875602,2026-12-20T08:00:00+00:00,VCT Pacific Kickoff - Last Chance Qualifier 2026,Grand Final: MeatZn vs SPE,MeatZn,Sharper Esport,Champion,0.258
+2026-12-20T13:58:25+00:00,1884999,2027-01-11T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 1: QTD vs Gen.G,QT DIG∞,Gen.G Esports,Elo,0.184
+2026-12-20T13:58:25+00:00,1884999,2027-01-11T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 1: QTD vs Gen.G,QT DIG∞,Gen.G Esports,Average,0.252
+2026-12-20T13:58:25+00:00,1884999,2027-01-11T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 1: QTD vs Gen.G,QT DIG∞,Gen.G Esports,Strong,0.225
+2026-12-20T13:58:25+00:00,1884999,2027-01-11T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 1: QTD vs Gen.G,QT DIG∞,Gen.G Esports,Solver,0.324
+2026-12-20T13:58:25+00:00,1884999,2027-01-11T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 1: QTD vs Gen.G,QT DIG∞,Gen.G Esports,Network,0.225
+2026-12-20T13:58:25+00:00,1884999,2027-01-11T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 1: QTD vs Gen.G,QT DIG∞,Gen.G Esports,Champion,0.255
+2026-12-20T13:58:25+00:00,1885000,2027-01-11T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 2: ZETA vs CR,ZETA DIVISION,Crazy Raccoon,Elo,0.285
+2026-12-20T13:58:25+00:00,1885000,2027-01-11T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 2: ZETA vs CR,ZETA DIVISION,Crazy Raccoon,Average,0.353
+2026-12-20T13:58:25+00:00,1885000,2027-01-11T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 2: ZETA vs CR,ZETA DIVISION,Crazy Raccoon,Strong,0.345
+2026-12-20T13:58:25+00:00,1885000,2027-01-11T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 2: ZETA vs CR,ZETA DIVISION,Crazy Raccoon,Solver,0.452
+2026-12-20T13:58:25+00:00,1885000,2027-01-11T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 2: ZETA vs CR,ZETA DIVISION,Crazy Raccoon,Network,0.326
+2026-12-20T13:58:25+00:00,1885000,2027-01-11T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 2: ZETA vs CR,ZETA DIVISION,Crazy Raccoon,Champion,0.373
+2026-12-20T13:58:25+00:00,1885001,2027-01-12T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 3: RRQ vs GAM,Rex Regum Qeon,GAM Esports,Elo,0.671
+2026-12-20T13:58:25+00:00,1885001,2027-01-12T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 3: RRQ vs GAM,Rex Regum Qeon,GAM Esports,Average,0.768
+2026-12-20T13:58:25+00:00,1885001,2027-01-12T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 3: RRQ vs GAM,Rex Regum Qeon,GAM Esports,Strong,0.797
+2026-12-20T13:58:25+00:00,1885001,2027-01-12T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 3: RRQ vs GAM,Rex Regum Qeon,GAM Esports,Solver,0.789
+2026-12-20T13:58:25+00:00,1885001,2027-01-12T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 3: RRQ vs GAM,Rex Regum Qeon,GAM Esports,Network,0.822
+2026-12-20T13:58:25+00:00,1885001,2027-01-12T10:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 3: RRQ vs GAM,Rex Regum Qeon,GAM Esports,Champion,0.803
+2026-12-20T13:58:25+00:00,1885002,2027-01-12T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 4: SPE vs XE,Sharper Esport,Xipto Esports,Elo,0.654
+2026-12-20T13:58:25+00:00,1885002,2027-01-12T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 4: SPE vs XE,Sharper Esport,Xipto Esports,Average,0.623
+2026-12-20T13:58:25+00:00,1885002,2027-01-12T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 4: SPE vs XE,Sharper Esport,Xipto Esports,Strong,0.646
+2026-12-20T13:58:25+00:00,1885002,2027-01-12T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 4: SPE vs XE,Sharper Esport,Xipto Esports,Solver,0.541
+2026-12-20T13:58:25+00:00,1885002,2027-01-12T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 4: SPE vs XE,Sharper Esport,Xipto Esports,Network,0.644
+2026-12-20T13:58:25+00:00,1885002,2027-01-12T13:00:00+00:00,VCT Pacific Kickoff 2027,Upper Bracket Round 1 match 4: SPE vs XE,Sharper Esport,Xipto Esports,Champion,0.611
+2026-12-20T13:58:25+00:00,1885058,2027-01-14T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 1: MMM vs M8,Mix My Miks,Gentle Mates,Elo,0.409
+2026-12-20T13:58:25+00:00,1885058,2027-01-14T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 1: MMM vs M8,Mix My Miks,Gentle Mates,Average,0.339
+2026-12-20T13:58:25+00:00,1885058,2027-01-14T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 1: MMM vs M8,Mix My Miks,Gentle Mates,Strong,0.289
+2026-12-20T13:58:25+00:00,1885058,2027-01-14T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 1: MMM vs M8,Mix My Miks,Gentle Mates,Solver,0.287
+2026-12-20T13:58:25+00:00,1885058,2027-01-14T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 1: MMM vs M8,Mix My Miks,Gentle Mates,Network,0.385
+2026-12-20T13:58:25+00:00,1885058,2027-01-14T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 1: MMM vs M8,Mix My Miks,Gentle Mates,Champion,0.319
+2026-12-20T13:58:25+00:00,1885059,2027-01-14T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 2: MDR vs GS,Mandatory,Galatasaray Esports,Elo,0.419
+2026-12-20T13:58:25+00:00,1885059,2027-01-14T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 2: MDR vs GS,Mandatory,Galatasaray Esports,Average,0.457
+2026-12-20T13:58:25+00:00,1885059,2027-01-14T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 2: MDR vs GS,Mandatory,Galatasaray Esports,Strong,0.435
+2026-12-20T13:58:25+00:00,1885059,2027-01-14T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 2: MDR vs GS,Mandatory,Galatasaray Esports,Solver,0.527
+2026-12-20T13:58:25+00:00,1885059,2027-01-14T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 2: MDR vs GS,Mandatory,Galatasaray Esports,Network,0.467
+2026-12-20T13:58:25+00:00,1885059,2027-01-14T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 2: MDR vs GS,Mandatory,Galatasaray Esports,Champion,0.476
+2026-12-20T13:58:25+00:00,1885093,2027-01-14T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 1: LEV vs MIBR,Leviatán Esports,MIBR,Elo,0.617
+2026-12-20T13:58:25+00:00,1885093,2027-01-14T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 1: LEV vs MIBR,Leviatán Esports,MIBR,Average,0.790
+2026-12-20T13:58:25+00:00,1885093,2027-01-14T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 1: LEV vs MIBR,Leviatán Esports,MIBR,Strong,0.819
+2026-12-20T13:58:25+00:00,1885093,2027-01-14T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 1: LEV vs MIBR,Leviatán Esports,MIBR,Solver,0.656
+2026-12-20T13:58:25+00:00,1885093,2027-01-14T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 1: LEV vs MIBR,Leviatán Esports,MIBR,Network,0.887
+2026-12-20T13:58:25+00:00,1885093,2027-01-14T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 1: LEV vs MIBR,Leviatán Esports,MIBR,Champion,0.803
+2026-12-20T13:58:25+00:00,1885094,2027-01-14T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 2: 9z vs 2GAME,9z Team,2GAME Esports,Elo,0.553
+2026-12-20T13:58:25+00:00,1885094,2027-01-14T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 2: 9z vs 2GAME,9z Team,2GAME Esports,Average,0.488
+2026-12-20T13:58:25+00:00,1885094,2027-01-14T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 2: 9z vs 2GAME,9z Team,2GAME Esports,Strong,0.483
+2026-12-20T13:58:25+00:00,1885094,2027-01-14T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 2: 9z vs 2GAME,9z Team,2GAME Esports,Solver,0.540
+2026-12-20T13:58:25+00:00,1885094,2027-01-14T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 2: 9z vs 2GAME,9z Team,2GAME Esports,Network,0.503
+2026-12-20T13:58:25+00:00,1885094,2027-01-14T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 2: 9z vs 2GAME,9z Team,2GAME Esports,Champion,0.509
+2026-12-20T13:58:25+00:00,1885060,2027-01-15T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 3: TH vs BAR,Team Heretics,Barça eSports,Elo,0.758
+2026-12-20T13:58:25+00:00,1885060,2027-01-15T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 3: TH vs BAR,Team Heretics,Barça eSports,Average,0.720
+2026-12-20T13:58:25+00:00,1885060,2027-01-15T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 3: TH vs BAR,Team Heretics,Barça eSports,Strong,0.741
+2026-12-20T13:58:25+00:00,1885060,2027-01-15T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 3: TH vs BAR,Team Heretics,Barça eSports,Solver,0.589
+2026-12-20T13:58:25+00:00,1885060,2027-01-15T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 3: TH vs BAR,Team Heretics,Barça eSports,Network,0.742
+2026-12-20T13:58:25+00:00,1885060,2027-01-15T16:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 3: TH vs BAR,Team Heretics,Barça eSports,Champion,0.695
+2026-12-20T13:58:25+00:00,1885061,2027-01-15T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 4: FNC vs BBL,Fnatic,BBL Esports,Elo,0.608
+2026-12-20T13:58:25+00:00,1885061,2027-01-15T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 4: FNC vs BBL,Fnatic,BBL Esports,Average,0.576
+2026-12-20T13:58:25+00:00,1885061,2027-01-15T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 4: FNC vs BBL,Fnatic,BBL Esports,Strong,0.608
+2026-12-20T13:58:25+00:00,1885061,2027-01-15T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 4: FNC vs BBL,Fnatic,BBL Esports,Solver,0.561
+2026-12-20T13:58:25+00:00,1885061,2027-01-15T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 4: FNC vs BBL,Fnatic,BBL Esports,Network,0.544
+2026-12-20T13:58:25+00:00,1885061,2027-01-15T19:00:00+00:00,VCT EMEA Kickoff 2027,Upper Bracket Round 1 match 4: FNC vs BBL,Fnatic,BBL Esports,Champion,0.571
+2026-12-20T13:58:25+00:00,1885095,2027-01-15T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 3: KRÜ vs YFP,KRÜ Esports,YFP Gaming,Elo,0.605
+2026-12-20T13:58:25+00:00,1885095,2027-01-15T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 3: KRÜ vs YFP,KRÜ Esports,YFP Gaming,Average,0.553
+2026-12-20T13:58:25+00:00,1885095,2027-01-15T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 3: KRÜ vs YFP,KRÜ Esports,YFP Gaming,Strong,0.557
+2026-12-20T13:58:25+00:00,1885095,2027-01-15T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 3: KRÜ vs YFP,KRÜ Esports,YFP Gaming,Solver,0.582
+2026-12-20T13:58:25+00:00,1885095,2027-01-15T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 3: KRÜ vs YFP,KRÜ Esports,YFP Gaming,Network,0.571
+2026-12-20T13:58:25+00:00,1885095,2027-01-15T20:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 3: KRÜ vs YFP,KRÜ Esports,YFP Gaming,Champion,0.570
+2026-12-20T13:58:25+00:00,1885096,2027-01-15T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 4: SRB vs SEN,Shopify Rebellion Black,Sentinels,Elo,0.273
+2026-12-20T13:58:25+00:00,1885096,2027-01-15T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 4: SRB vs SEN,Shopify Rebellion Black,Sentinels,Average,0.310
+2026-12-20T13:58:25+00:00,1885096,2027-01-15T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 4: SRB vs SEN,Shopify Rebellion Black,Sentinels,Strong,0.296
+2026-12-20T13:58:25+00:00,1885096,2027-01-15T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 4: SRB vs SEN,Shopify Rebellion Black,Sentinels,Solver,0.344
+2026-12-20T13:58:25+00:00,1885096,2027-01-15T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 4: SRB vs SEN,Shopify Rebellion Black,Sentinels,Network,0.297
+2026-12-20T13:58:25+00:00,1885096,2027-01-15T23:00:00+00:00,VCT Americas Kickoff 2027,Upper Bracket Round 1 match 4: SRB vs SEN,Shopify Rebellion Black,Sentinels,Champion,0.312
