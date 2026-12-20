@@ -1188,7 +1188,7 @@ render();
 for (const m of M) { const t = Date.parse(m.starts) - Date.now(); if (t > 0 && t < 2 ** 31) setTimeout(() => playing() || render(), t + 500); }
 setInterval(() => { if (!playing() && (!document.activeElement || document.activeElement === document.body)) render(); }, 60e3);  // clocks; not while typing
 setInterval(() => document.querySelectorAll("[data-tick]").forEach(c => { const m = byId[c.dataset.tick]; if (m && !started(m)) c.textContent = status(m)[0]; }), 1000);
-$("foot").textContent = `Updated ${new Date(D.built).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. Just for fun: no money, no prizes. Schedules, rosters and logos come from PandaScore; rosters may miss a late signing.`;
+$("foot").textContent = `Updated ${new Date(D.built).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. Just for fun: no money, no prizes. Schedules, rosters and logos come from PandaScore; rosters may miss a late signing. Source: PandaScore. Round data from GRID and Ryan Luong's VCT dataset on Kaggle. VCT Oracle was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.`;
 </script>
 </body>
 </html>

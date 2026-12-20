@@ -1,5 +1,7 @@
 # vct-oracle
 
+**Try it: https://rrr090.github.io/vct-oracle/**
+
 A bot that predicts pro Valorant matches, and a page where you try to beat it by picking winners yourself.
 Just for fun: no real money, prizes or bookmaker odds.
 
@@ -72,7 +74,7 @@ uv run python maps.py              # once: download the map pictures (not in git
 uv run python page.py              # build web/index.html: pick winners against the bot
 ```
 
-On Windows, double-click `update.bat` to do the last two.
+On Windows, double-click `update.bat` to predict and rebuild the page, then `publish.bat` to put it online.
 
 ## Not seeing the future
 
@@ -97,5 +99,6 @@ plays on after being knocked out.
 ## Credits
 
 A fan project, not made, endorsed or sponsored by Riot Games. Valorant is a trademark of Riot Games, Inc.
-Match data: the VCT dataset by Ryan Luong on Kaggle, PandaScore and GRID. None of the downloaded data, team logos,
-map pictures or agent pictures are in this repository: each user downloads them with their own keys.
+Match data: the VCT dataset by Ryan Luong on Kaggle, PandaScore and GRID. The downloaded data, team logos,
+map pictures and agent pictures are not in the code on `main`: each user downloads them with their own keys. The
+built site on the `gh-pages` branch includes the pictures and the match data it shows.
